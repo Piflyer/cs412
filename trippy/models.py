@@ -16,6 +16,11 @@ class Traveler(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     home_airport = models.TextField(blank=False)
     airline_loyalty = models.TextField(blank=True)
+    '''Traveller Stringified'''
+    
+    def get_absolute_url(self):
+        '''return the URL to go to after creating/updating a trip'''
+        return reverse('show_trips')
 
 class Trip(models.Model):
     '''
@@ -27,6 +32,14 @@ class Trip(models.Model):
     start_date = models.DateField(blank=False)
     end_date = models.DateField(blank=False)
     notes = models.TextField(blank=True)
+    
+    def __str__(self):
+        '''Trip Stringified'''
+        return f"{self.destination}, from {self.start_date} to {self.end_date}."
+    
+    def get_absolute_url(self):
+        '''return the URL to go to after creating/updating a trip'''
+        return reverse('show_trips')
 
 class FlightLeg(models.Model):
     '''
