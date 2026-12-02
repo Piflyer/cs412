@@ -1,0 +1,20 @@
+{% load static %}
+{% comment %}
+Author: Tim Nguyen (tim7@bu.edu)
+Description: Base HTML file for trippy
+{% endcomment %}
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8">
+        <title>Trippy</title>
+        <link rel="stylesheet" href="{% static 'styles.css' %}">
+    </head>
+    <body>
+        <header>
+            <h1>Trippy</h1>
+            <nav><a href="{% url 'trippy_home' %}">Home</a></nav>
+        </header>
+        {% block content %}{% endblock %}
+    </body>
+</html>

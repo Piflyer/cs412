@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "dadjokes", #dadjokes
     "rest_framework", # Django REST framework
     'rest_framework.authtoken',
+    'trippy', #trip tracking app
 ]
 
 MIDDLEWARE = [
