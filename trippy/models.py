@@ -63,21 +63,31 @@ class FlightLeg(models.Model):
     destination_city = models.TextField(blank=False)
     status = models.CharField(choices=FlightStatus.choices, default=FlightStatus.ONTIME)
     scheduled_departure = models.DateTimeField(blank=False)
-    estimated_actual_departure = models.DateTimeField(blank=False)
+    estimated_actual_departure = models.DateTimeField(blank=True, null=True)
     scheduled_arrival = models.DateTimeField(blank=False)
-    estimated_actual_arrival = models.DateTimeField(blank=False)
+    estimated_actual_arrival = models.DateTimeField(blank=True, null=True)
     departure_gate = models.TextField(blank=True)
     aircraft_type = models.TextField(blank=True)
     inbound_flight = models.TextField(blank=True)
+    
+    def __str__(self):
+        return f"{self.airline} {self.flight_number}: {self.origin_city} → {self.destination_city}"
 
 class Reservation(models.Model):
     '''
     Reservation class for each additional part of a trip:
     trip, category (hotel, car, etc), confirmation_code, address, start_date, end_date
     '''
-    trip = models.TextField(blank=False)
-    category = models.TextField(blank=False)
+    class Category(models.TextChoices):
+        HOTEL = 'hotel', 'Hotel'
+        CAR = 'car', 'Rental car'
+        RESTAURANT = 'restaurant', 'Restaurant'
+        ACTIVITY = 'activity', 'Activity'
+        OTHER = 'other', 'Other'
+    trip = models.ForeignKey("Trip", on_delete=models.CASCADE)
+    category = models.CharField(max_length=20, choices=Category.choices, default=Category.HOTEL)
+    name = models.TextField(blank=True)
     confirmation_code = models.TextField(blank=True)
     address = models.TextField(blank=True)
-    start_date = models.DateTimeField(blank=True)
-    end_date = models.DateTimeField(blank=True)
+    start_date = models.DateTimeField(blank=True, null=True)
+    end_date = models.DateTimeField(blank=True, null=True)

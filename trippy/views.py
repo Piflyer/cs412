@@ -126,3 +126,4 @@ class UpdateTripView(CustomLoginRequiredMixin, UpdateView):
     def get_queryset(self):
         '''Only allow the logged-in traveler's own trips'''
         return Trip.objects.filter(traveler=self.get_traveler())
+
