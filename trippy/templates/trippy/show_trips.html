@@ -1,0 +1,72 @@
+{% extends 'trippy/base.html' %}
+{% comment %}
+Author: Tim Nguyen (tim7@bu.edu), 12/2/2026
+Description: Home page showing the next trip, upcoming trips, and previous trips
+{% endcomment %}
+
+{% block content %}
+
+<div class="page-head">
+    <h1>Your trips</h1>
+    {% if traveler %}<span class="airport-tag">{{ traveler.home_airport }}</span>{% endif %}
+</div>
+
+{% if upcoming_trips %}
+    {% with trip=upcoming_trips.0 %}
+    <section class="next-trip">
+        <p class="eyebrow">{% if trip.start_date <= today %}Happening now{% else %}Next trip{% endif %}</p>
+        <h2 class="next-trip__dest">{{ trip.destination }}</h2>
+        <dl class="next-trip__meta">
+            <div><dt>Depart</dt><dd>{{ trip.start_date|date:"D, M j" }}</dd></div>
+            <div><dt>Return</dt><dd>{{ trip.end_date|date:"D, M j" }}</dd></div>
+            {% if trip.start_date > today %}
+            <div><dt>Starts in</dt><dd>{{ trip.start_date|timeuntil }}</dd></div>
+            {% endif %}
+        </dl>
+        {% if trip.notes %}<p class="next-trip__notes">{{ trip.notes|truncatewords:30 }}</p>{% endif %}
+        <a class="btn btn-accent" href="{% url 'update_trip' trip.pk %}">Edit trip</a>
+    </section>
+    {% endwith %}
+{% else %}
+    <section class="empty">
+        <h2>Nothing booked yet</h2>
+        <p>Add a trip and its flights and reservations will live here.</p>
+        <a class="btn" href="{% url 'create_trip' %}">Plan a trip</a>
+    </section>
+{% endif %}
+
+{% if upcoming_trips|length > 1 %}
+<section class="trip-section">
+    <h2 class="section-title">Later</h2>
+    <ul class="trip-list">
+    {% for trip in upcoming_trips|slice:"1:" %}
+        <li class="trip-row">
+            <span class="trip-row__dates">{{ trip.start_date|date:"M j" }} – {{ trip.end_date|date:"M j" }}</span>
+            <span class="trip-row__dest">{{ trip.destination }}</span>
+            <span class="trip-row__when">in {{ trip.start_date|timeuntil }}</span>
+            <a class="trip-row__action" href="{% url 'update_trip' trip.pk %}">Edit</a>
+        </li>
+    {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+<section class="trip-section">
+    <h2 class="section-title">Previous</h2>
+    {% if previous_trips %}
+    <ul class="trip-list trip-list--past">
+    {% for trip in previous_trips %}
+        <li class="trip-row">
+            <span class="trip-row__dates">{{ trip.start_date|date:"M j, Y" }}</span>
+            <span class="trip-row__dest">{{ trip.destination }}</span>
+            <span class="trip-row__when">{{ trip.end_date|timesince:trip.start_date }}</span>
+            <a class="trip-row__action" href="{% url 'update_trip' trip.pk %}">Edit</a>
+        </li>
+    {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Trips you've finished will show up here.</p>
+    {% endif %}
+</section>
+
+{% endblock %}

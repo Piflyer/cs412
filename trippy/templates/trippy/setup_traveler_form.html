@@ -1,0 +1,28 @@
+{% extends 'trippy/base.html' %}
+{% comment %}
+Author: Tim Nguyen (tim7@bu.edu), 12/2/2026
+Description: Set up travel info for an existing user
+{% endcomment %}
+
+{% block content %}
+
+<h1> Set up your travel profile </h1>
+<form method='POST' class="card">
+    {% csrf_token %}
+    <table>
+        {% for field in form %}
+        <tr>
+            <th>{{ field.label }}</th>
+            <td>{{ field }} {{ field.errors }}</td>
+        </tr>
+        {% endfor %}
+        <tr>
+        <td></td>
+        <td>
+            <input type='submit' name='Save' value='Save' class="btn">
+        </td>
+        </tr>
+    </table>
+</form>
+
+{% endblock %}

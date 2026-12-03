@@ -1,0 +1,300 @@
+/*
+Author: Tim Nguyen (tim7@bu.edu), 12/2/2026
+Description: Trippy styles. Departure-board look: navy ink, one amber accent,
+             IBM Plex Sans for text, IBM Plex Mono for dates, codes, and labels.
+*/
+
+:root {
+    /* neutrals tinted slightly toward navy instead of pure gray */
+    --bg:        oklch(0.985 0.003 250);
+    --surface:   oklch(1 0 0);
+    --ink:       oklch(0.24 0.035 255);   /* text, buttons, the next-trip panel */
+    --ink-2:     oklch(0.42 0.02 255);    /* secondary text */
+    --ink-3:     oklch(0.52 0.015 255);   /* tertiary text, still AA on white */
+    --line:      oklch(0.91 0.008 255);
+    --hover:     oklch(0.97 0.006 255);
+
+    /* the one accent: airport-signage amber, always with dark text on top */
+    --amber:      oklch(0.84 0.15 82);
+    --amber-soft: oklch(0.96 0.045 88);
+
+    /* flight status (paired with text labels, never color alone) */
+    --ok:      oklch(0.52 0.12 155);
+    --warn:    oklch(0.55 0.13 65);
+    --bad:     oklch(0.52 0.18 27);
+
+    --sans: "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+
+    --r-sm: 6px;
+    --r-md: 10px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 1rem/1.5 var(--sans);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { margin: 0; line-height: 1.15; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
+
+a { color: var(--ink); text-decoration-color: var(--line); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
+
+.muted { color: var(--ink-3); }
+
+/* ---------- header ---------- */
+.site-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+}
+.site-header__inner {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 32px;
+}
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 1.125rem;
+    text-decoration: none;
+}
+.brand__code {
+    font: 500 0.75rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    background: var(--ink);
+    color: var(--amber);
+    padding: 5px 6px;
+    border-radius: 4px;
+}
+.site-nav { display: flex; gap: 20px; flex: 1; }
+.site-nav a { color: var(--ink-2); text-decoration: none; font-weight: 500; }
+.site-nav a:hover { color: var(--ink); }
+.site-user { display: flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: 0.9375rem; }
+.site-user form { margin: 0; }
+
+/* ---------- page ---------- */
+main {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+}
+.page-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.page-head h1, main > h1 { font-size: 1.75rem; font-weight: 600; }
+main > h1 { margin-bottom: 24px; }
+
+.airport-tag {
+    font: 500 0.8125rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    padding: 5px 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    color: var(--ink-2);
+}
+
+.eyebrow, .section-title, dt {
+    font: 500 0.75rem/1.2 var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+/* ---------- next trip: the one high-contrast block on the page ---------- */
+.next-trip {
+    background: var(--ink);
+    color: oklch(0.97 0.005 255);
+    border-radius: var(--r-md);
+    padding: 28px 32px 32px;
+}
+.next-trip .eyebrow { color: var(--amber); }
+.next-trip__dest {
+    margin-top: 8px;
+    font-size: clamp(2.25rem, 6vw, 3.25rem);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+.next-trip__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 40px;
+    margin: 24px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid oklch(0.38 0.03 255);
+}
+.next-trip__meta dt { color: oklch(0.78 0.02 255); }
+.next-trip__meta dd {
+    margin: 6px 0 0;
+    font: 500 1.125rem/1.2 var(--mono);
+    font-variant-numeric: tabular-nums;
+}
+.next-trip__notes {
+    margin-top: 20px;
+    max-width: 60ch;
+    color: oklch(0.85 0.012 255);
+}
+.next-trip .btn { margin-top: 24px; }
+
+/* ---------- empty state ---------- */
+.empty {
+    border: 1px dashed var(--line);
+    border-radius: var(--r-md);
+    padding: 40px 32px;
+    background: var(--surface);
+}
+.empty h2 { font-size: 1.25rem; font-weight: 600; }
+.empty p { margin: 6px 0 20px; color: var(--ink-2); }
+
+/* ---------- trip lists: departure-board rows ---------- */
+.trip-section { margin-top: 48px; }
+.section-title { color: var(--ink-3); margin-bottom: 10px; }
+
+.trip-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+}
+.trip-row {
+    display: grid;
+    grid-template-columns: 9.5rem 1fr auto auto;
+    align-items: baseline;
+    gap: 20px;
+    padding: 14px 8px;
+    border-bottom: 1px solid var(--line);
+}
+.trip-row:hover { background: var(--hover); }
+.trip-row__dates, .trip-row__when {
+    font: 500 0.875rem/1.4 var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+}
+.trip-row__dest { font-size: 1.0625rem; font-weight: 600; }
+.trip-row__when { color: var(--ink-3); }
+.trip-row__action { font-size: 0.9375rem; font-weight: 500; }
+
+.trip-list--past .trip-row__dest { font-weight: 500; color: var(--ink-2); }
+
+/* ---------- flight status labels (for flight legs later) ---------- */
+.status {
+    display: inline-block;
+    font: 500 0.75rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 6px;
+    border-radius: 4px;
+    border: 1px solid currentColor;
+}
+.status--ontime, .status--arrived, .status--departed { color: var(--ok); }
+.status--delayed   { color: var(--warn); }
+.status--cancelled { color: var(--bad); }
+
+/* ---------- buttons ---------- */
+.btn, input[type="submit"] {
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 18px;
+    border: 1px solid var(--ink);
+    border-radius: var(--r-sm);
+    background: var(--ink);
+    color: white;
+    font: 500 0.9375rem/1.2 var(--sans);
+    text-decoration: none;
+    cursor: pointer;
+}
+.btn:hover, input[type="submit"]:hover { background: oklch(0.32 0.04 255); }
+.btn-ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn-ghost:hover { background: var(--hover); }
+.btn-accent { background: var(--amber); border-color: var(--amber); color: var(--ink); }
+.btn-accent:hover { background: oklch(0.88 0.13 85); }
+.btn-sm { padding: 6px 12px; font-size: 0.875rem; }
+
+/* ---------- forms: the table markup is laid out as stacked fields ---------- */
+.card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    padding: 28px;
+    max-width: 520px;
+}
+.card table, .card tbody { display: block; }
+.card tr { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; }
+.card tr:last-child { margin: 8px 0 0; }
+.card th, .card td { display: block; padding: 0; text-align: left; }
+.card td:last-child { display: flex; flex-wrap: wrap; gap: 10px; }
+.card td:empty { display: none; }
+
+.card th, .card label {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--ink);
+}
+.card p { margin-bottom: 18px; }              /* login.html uses form.as_p */
+.card p label { display: block; margin-bottom: 6px; }
+
+.card input:not([type="submit"]), .card textarea, .card select {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid oklch(0.84 0.01 255);
+    border-radius: var(--r-sm);
+    font: 400 1rem/1.4 var(--sans);
+    color: var(--ink);
+}
+.card input[type="date"] { font-family: var(--mono); font-size: 0.9375rem; }
+.card input:focus, .card textarea:focus, .card select:focus {
+    outline: none;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px var(--amber-soft);
+}
+.card textarea { min-height: 110px; resize: vertical; }
+
+.helptext, .card ul:not(.errorlist) {
+    display: block;
+    margin: 4px 0 0;
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+}
+.card ul:not(.errorlist) { padding-left: 18px; }
+.errorlist {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+    font-size: 0.875rem;
+    color: var(--bad);
+}
+
+/* ---------- small screens ---------- */
+@media (max-width: 640px) {
+    .site-header__inner { flex-wrap: wrap; gap: 12px 20px; }
+    .site-nav { order: 3; flex-basis: 100%; }
+    .site-user { margin-left: auto; }
+
+    main { padding: 28px 16px 64px; }
+    .next-trip { padding: 22px 20px 24px; }
+
+    .trip-row {
+        grid-template-columns: 1fr auto;
+        gap: 2px 16px;
+    }
+    .trip-row__dates { grid-column: 1 / -1; }
+    .trip-row__when  { grid-column: 1; }
+    .trip-row__action { grid-column: 2; grid-row: 2 / 4; align-self: center; }
+
+    .card { padding: 20px; }
+}

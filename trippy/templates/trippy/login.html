@@ -1,0 +1,16 @@
+{% extends 'trippy/base.html' %}
+{% comment %}
+Author: Tim Nguyen (tim7@bu.edu), 12/2/2026
+Description: Login page for trippy
+{% endcomment %}
+
+{% block content %}
+<h1>Login</h1>
+<form method="POST" class="card">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <input type="submit" value="Log in" class="btn">
+    <p>No account? <a href="{% url 'create_traveler' %}">Sign up</a></p>
+</form>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'trippy/base.html' %}
+{% comment %}
+Author: Tim Nguyen (tim7@bu.edu), 12/2/2026
+Description: Create Trip form
+{% endcomment %}
+
+{% block content %}
+
+<h1> New Trip </h1>
+<form method='POST' class="card">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <table>
+        {% for field in form %}
+        <tr>
+            <th>{{ field.label }}</th>
+            <td>{{ field }} {{ field.errors }}</td>
+        </tr>
+        {% endfor %}
+        <tr>
+        <td></td>
+        <td>
+            <input type='submit' name='Create' value='Create Trip' class="btn">
+            <button type="button" class="btn btn-ghost" onclick="location.href='{% url 'show_trips' %}'">Cancel</button>
+        </td>
+        </tr>
+    </table>
+</form>
+
+{% endblock %}
