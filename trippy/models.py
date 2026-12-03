@@ -40,6 +40,14 @@ class Trip(models.Model):
     def get_absolute_url(self):
         '''return the URL to go to after creating/updating a trip'''
         return reverse('show_trips')
+    
+    def get_flights(self):
+        '''Return this trip's flight legs in departure order'''
+        return FlightLeg.objects.filter(trip=self).order_by('scheduled_departure')
+
+    def get_reservations(self):
+        '''Return this trip's reservations in start-date order'''
+        return Reservation.objects.filter(trip=self).order_by('start_date')
 
 class FlightLeg(models.Model):
     '''
@@ -69,6 +77,7 @@ class FlightLeg(models.Model):
     departure_gate = models.TextField(blank=True)
     aircraft_type = models.TextField(blank=True)
     inbound_flight = models.TextField(blank=True)
+    confirmation_code = models.TextField(blank=True)
     
     def __str__(self):
         return f"{self.airline} {self.flight_number}: {self.origin_city} → {self.destination_city}"

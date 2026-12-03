@@ -1,0 +1,32 @@
+{% extends 'trippy/base.html' %}
+{% comment %}
+Author: Tim Nguyen (tim7@bu.edu), 12/3/2026
+Description: Add a reservation (hotel, car, restaurant, etc.) to a trip
+{% endcomment %}
+
+{% block content %}
+
+<h1> New Reservation </h1>
+<p class="muted">{{ trip.destination }} · {{ trip.start_date|date:"M j" }} – {{ trip.end_date|date:"M j, Y" }}</p>
+
+<form method='POST' class="card">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <table>
+        {% for field in form %}
+        <tr>
+            <th>{{ field.label }}</th>
+            <td>{{ field }} {{ field.errors }}</td>
+        </tr>
+        {% endfor %}
+        <tr>
+        <td></td>
+        <td>
+            <input type='submit' name='Create' value='Add Reservation' class="btn">
+            <button type="button" class="btn btn-ghost" onclick="location.href='{% url 'view_trip' trip.pk %}'">Cancel</button>
+        </td>
+        </tr>
+    </table>
+</form>
+
+{% endblock %}

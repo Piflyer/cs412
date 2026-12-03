@@ -8,12 +8,13 @@ from typing import Any
 from django.contrib.auth import login
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.shortcuts import render, redirect
+from django.db.models.query import QuerySet
+from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
-from django.views.generic import ListView, CreateView, UpdateView
+from django.views.generic import ListView, CreateView, UpdateView, DetailView
 from .models import Traveler, Trip, FlightLeg, Reservation
-from .forms import CreateTravelerForm, CreateTripForm, UpdateTripForm
+from .forms import CreateTravelerForm, CreateTripForm, UpdateTripForm, FlightLegForm, CreateReservationForm
 
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
@@ -127,3 +128,70 @@ class UpdateTripView(CustomLoginRequiredMixin, UpdateView):
         '''Only allow the logged-in traveler's own trips'''
         return Trip.objects.filter(traveler=self.get_traveler())
 
+class TripDetailView(CustomLoginRequiredMixin, DetailView):
+    '''
+    See Each trip's extended info
+    '''
+    model = Trip
+    template_name = "trippy/trip.html"
+    context_object_name = "trip"
+    
+    def get_queryset(self) -> QuerySet[Any, Any]:
+        return Trip.objects.filter(traveler=self.get_traveler())
+
+class CreateFlightView(CustomLoginRequiredMixin, CreateView):
+    '''Create a new FlightLeg for each trip'''
+    form_class = FlightLegForm
+    template_name = "trippy/create_flight_leg.html"
+
+    def get_trip(self):
+        # get trip from IRL, if its been logged in
+        return get_object_or_404(Trip, pk=self.kwargs['pk'], traveler=self.get_traveler())
+    
+    def get_context_data(self, **kwargs):
+        #pass trip into the template
+        context = super().get_context_data(**kwargs)
+        context['trip'] = self.get_trip()
+        return context
+    
+    def form_valid(self, form):
+        #attach the FlightLeg to the trip
+        form.instance.trip = self.get_trip()
+        return super().form_valid(form)
+    
+    def get_success_url(self):
+        return reverse('show_trips')
+
+class FlightLegDetailView(CustomLoginRequiredMixin, DetailView):
+    '''
+    See Each trip's extended info
+    '''
+    model = FlightLeg
+    template_name = "trippy/flight.html"
+    context_object_name = "flight"
+    
+    def get_queryset(self):
+        return FlightLeg.objects.filter(trip__traveler=self.get_traveler())
+
+class CreateReservation(CustomLoginRequiredMixin, CreateView):
+    '''Create a new FlightLeg for each trip'''
+    form_class = CreateReservationForm
+    template_name = "trippy/create_reservation.html"
+
+    def get_trip(self):
+        # get trip from IRL, if its been logged in
+        return get_object_or_404(Trip, pk=self.kwargs['pk'], traveler=self.get_traveler())
+    
+    def get_context_data(self, **kwargs):
+        #pass trip into the template
+        context = super().get_context_data(**kwargs)
+        context['trip'] = self.get_trip()
+        return context
+    
+    def form_valid(self, form):
+        #attach the FlightLeg to the trip
+        form.instance.trip = self.get_trip()
+        return super().form_valid(form)
+    
+    def get_success_url(self):
+        return reverse('view_trip', kwargs={'pk': self.kwargs['pk']})

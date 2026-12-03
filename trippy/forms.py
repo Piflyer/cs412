@@ -37,3 +37,34 @@ class UpdateTripForm(CreateTripForm):
     '''Update an existing trip, same fields and validation as create'''
     class Meta(CreateTripForm.Meta):
         pass
+
+class FlightLegForm(forms.ModelForm):
+    '''Create a form to add a flighLeg'''
+    class Meta:
+        model = FlightLeg
+        fields = ["airline", "flight_number", "flight_date", "origin_city", "destination_city", "scheduled_departure", "scheduled_arrival", "departure_gate", "aircraft_type"]
+        widgets = {
+            "flight_date": forms.DateInput(attrs={"type": "date"}),
+            "scheduled_departure": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "scheduled_arrival": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+        }
+
+class CreateReservationForm(forms.ModelForm):
+    '''Create a form to add a trip'''
+    class Meta:
+        '''associate this form with the model from our database'''
+        model = Reservation
+        fields = ["category", "name", "confirmation_code", "address", "start_date", "end_date"]
+        widgets = {
+            "start_date": forms.DateInput(attrs={"type": "date"}),
+            "end_date": forms.DateInput(attrs={"type": "date"}),
+        }
+
+    def clean(self):
+        '''make sure the trip doesn't end before it starts'''
+        cleaned = super().clean()
+        start = cleaned.get("start_date")
+        end = cleaned.get("end_date")
+        if start and end and end < start:
+            raise forms.ValidationError("End date must be on or after the start date.")
+        return cleaned

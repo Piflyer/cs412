@@ -1,0 +1,53 @@
+{% extends 'trippy/base.html' %}
+{% comment %}
+Author: Tim Nguyen (tim7@bu.edu), 12/3/2026
+Description: Detail page for one flight leg
+{% endcomment %}
+
+{% block content %}
+
+<div class="page-head">
+    <h1>{{ flight.airline }} {{ flight.flight_number }}</h1>
+    <span class="status status--{{ flight.status }}">{{ flight.get_status_display }}</span>
+</div>
+<p class="muted">
+    {{ flight.origin_city }} → {{ flight.destination_city }} ·
+    {{ flight.flight_date|date:"D, M j, Y" }}
+</p>
+
+<div class="card">
+    <table>
+        <tr>
+            <th>Scheduled departure</th>
+            <td>{{ flight.scheduled_departure|date:"D M j, g:i A" }}</td>
+        </tr>
+        <tr>
+            <th>Estimated departure</th>
+            <td>{% if flight.estimated_actual_departure %}{{ flight.estimated_actual_departure|date:"D M j, g:i A" }}{% else %}—{% endif %}</td>
+        </tr>
+        <tr>
+            <th>Scheduled arrival</th>
+            <td>{{ flight.scheduled_arrival|date:"D M j, g:i A" }}</td>
+        </tr>
+        <tr>
+            <th>Estimated arrival</th>
+            <td>{% if flight.estimated_actual_arrival %}{{ flight.estimated_actual_arrival|date:"D M j, g:i A" }}{% else %}—{% endif %}</td>
+        </tr>
+        <tr>
+            <th>Departure gate</th>
+            <td>{{ flight.departure_gate|default:"—" }}</td>
+        </tr>
+        <tr>
+            <th>Aircraft</th>
+            <td>{{ flight.aircraft_type|default:"—" }}</td>
+        </tr>
+        <tr>
+            <th>Inbound flight</th>
+            <td>{{ flight.inbound_flight|default:"—" }}</td>
+        </tr>
+    </table>
+</div>
+
+<a class="btn" href="{% url 'view_trip' flight.trip.pk %}">Back to {{ flight.trip.destination }}</a>
+
+{% endblock %}

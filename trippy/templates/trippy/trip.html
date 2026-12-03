@@ -1,0 +1,80 @@
+{% extends 'trippy/base.html' %}
+{% comment %}
+Author: Tim Nguyen (tim7@bu.edu), 12/3/2026
+Description: Detail page for one trip, showing its flights first and then its reservations
+{% endcomment %}
+
+{% block content %}
+
+<div class="page-head">
+    <h1>{{ trip.destination }}</h1>
+    <span class="airport-tag">{{ trip.traveler.home_airport }}</span>
+</div>
+
+<section class="next-trip">
+    <p class="eyebrow">Trip details</p>
+    <dl class="next-trip__meta">
+        <div><dt>Depart</dt><dd>{{ trip.start_date|date:"D, M j, Y" }}</dd></div>
+        <div><dt>Return</dt><dd>{{ trip.end_date|date:"D, M j, Y" }}</dd></div>
+        <div><dt>Length</dt><dd>{{ trip.end_date|timesince:trip.start_date }}</dd></div>
+    </dl>
+    {% if trip.notes %}<p class="next-trip__notes">{{ trip.notes|linebreaksbr }}</p>{% endif %}
+    <a class="btn btn-accent" href="{% url 'update_trip' trip.pk %}">Edit trip</a>
+    <a class="btn" href="{% url 'create_flight' trip.pk %}">Add flight</a>
+    <a class="btn" href="{% url 'create_reservation' trip.pk %}">Add reservation</a>
+</section>
+
+{% comment %} Flights always come first, before hotels and other reservations {% endcomment %}
+<section class="trip-section">
+    <h2 class="section-title">Flights</h2>
+    <ul class="flight-list">
+    {% for flight in trip.get_flights %}
+        <li class="flight">
+            <a class="flight__code" href="{% url 'view_flight' flight.pk %}">{{ flight.airline }} {{ flight.flight_number }}</a>
+            <span class="flight__route">{{ flight.origin_city }} → {{ flight.destination_city }}</span>
+            <span class="flight__time">
+                {{ flight.scheduled_departure|date:"D M j, g:i A" }}
+                {% if flight.estimated_actual_departure and flight.estimated_actual_departure != flight.scheduled_departure %}
+                    <span class="flight__est">est. {{ flight.estimated_actual_departure|date:"g:i A" }}</span>
+                {% endif %}
+            </span>
+            <span class="flight__gate">{% if flight.departure_gate %}Gate {{ flight.departure_gate }}{% endif %}</span>
+            <span class="status status--{{ flight.status }}">{{ flight.get_status_display }}</span>
+        </li>
+    {% empty %}
+        <li class="flight flight--empty">No flights added yet.</li>
+    {% endfor %}
+    </ul>
+</section>
+
+<section class="trip-section">
+    <h2 class="section-title">Reservations</h2>
+    {% with reservations=trip.get_reservations %}
+    {% if reservations %}
+    <ul class="trip-list">
+    {% for reservation in reservations %}
+        <li class="trip-row">
+            <span class="trip-row__dates">
+                {% if reservation.start_date %}{{ reservation.start_date|date:"M j" }}{% endif %}
+                {% if reservation.end_date %} – {{ reservation.end_date|date:"M j" }}{% endif %}
+            </span>
+            <span class="trip-row__dest">{{ reservation.name|default:reservation.get_category_display }}</span>
+            <span class="trip-row__when">{{ reservation.get_category_display }}</span>
+            <span class="trip-row__action">
+                {% if reservation.confirmation_code %}Conf. {{ reservation.confirmation_code }}{% endif %}
+            </span>
+            {% if reservation.address %}
+            <ul class="trip-row__flights">
+                <li>{{ reservation.address }}</li>
+            </ul>
+            {% endif %}
+        </li>
+    {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">No hotels or other reservations yet. <a href="{% url 'create_reservation' trip.pk %}">Add one</a></p>
+    {% endif %}
+    {% endwith %}
+</section>
+
+{% endblock %}

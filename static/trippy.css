@@ -150,6 +150,38 @@ main > h1 { margin-bottom: 24px; }
 }
 .next-trip .btn { margin-top: 24px; }
 
+/* flights inside the next-trip panel */
+.flight-list {
+    list-style: none;
+    margin: 24px 0 0;
+    padding: 0;
+    border-top: 1px solid oklch(0.38 0.03 255);
+}
+.flight {
+    display: grid;
+    grid-template-columns: 8rem 1fr auto 5rem auto;
+    align-items: baseline;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid oklch(0.32 0.03 255);
+}
+.flight__code, .flight__time, .flight__gate {
+    font: 500 0.875rem/1.4 var(--mono);
+    font-variant-numeric: tabular-nums;
+}
+.flight__route { font-weight: 600; }
+.flight__gate, .flight__est { color: oklch(0.78 0.02 255); }
+.flight__est { margin-left: 6px; color: var(--amber); }
+.flight--empty { display: block; color: oklch(0.78 0.02 255); }
+/* lighter status colors so they read on the dark panel */
+.next-trip .status--ontime, .next-trip .status--arrived, .next-trip .status--departed { color: oklch(0.8 0.13 155); }
+.next-trip .status--delayed   { color: var(--amber); }
+.next-trip .status--cancelled { color: oklch(0.75 0.15 27); }
+
+@media (max-width: 640px) {
+    .flight { grid-template-columns: 1fr auto; gap: 4px 12px; }
+}
+
 /* ---------- empty state ---------- */
 .empty {
     border: 1px dashed var(--line);
@@ -187,6 +219,18 @@ main > h1 { margin-bottom: 24px; }
 .trip-row__dest { font-size: 1.0625rem; font-weight: 600; }
 .trip-row__when { color: var(--ink-3); }
 .trip-row__action { font-size: 0.9375rem; font-weight: 500; }
+
+/* compact flight lines under an upcoming trip row */
+.trip-row__flights {
+    grid-column: 1 / -1;
+    list-style: none;
+    margin: -8px 0 0;
+    padding: 0 0 0 calc(9.5rem + 20px);
+    font: 400 0.8125rem/1.7 var(--mono);
+    color: var(--ink-2);
+}
+.trip-row__flights .status { margin-left: 6px; font-size: 0.6875rem; padding: 2px 4px; }
+@media (max-width: 640px) { .trip-row__flights { padding-left: 0; } }
 
 .trip-list--past .trip-row__dest { font-weight: 500; color: var(--ink-2); }
 
@@ -298,3 +342,10 @@ main > h1 { margin-bottom: 24px; }
 
     .card { padding: 20px; }
 }
+
+/* whole trip card clickable: the destination link stretches over the card */
+.next-trip, .trip-row { position: relative; }
+.card-link { color: inherit; text-decoration: none; }
+.card-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.next-trip .btn, .trip-row__action a, a.trip-row__action { position: relative; z-index: 1; }
+.trip-row:has(.card-link) { cursor: pointer; }
