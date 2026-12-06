@@ -1,12 +1,21 @@
 {% extends 'trippy/base.html' %}
 {% comment %}
 Author: Tim Nguyen (tim7@bu.edu), 12/2/2026
-Description: Update Trip form
+Description: Update Trip form, with an option to delete the trip at the bottom
 {% endcomment %}
 
 {% block content %}
 
-<h1> Update Trip to {{ trip.destination }} </h1>
+<p class="eyebrow back-link"><a href="{% url 'view_trip' trip.pk %}">← {{ trip.destination }}</a></p>
+
+<div class="page-head">
+    <h1>Edit Trip</h1>
+    <span class="airport-tag">{{ trip.traveler.home_airport }}</span>
+</div>
+<p class="muted form-sub">
+    {{ trip.destination }} · {{ trip.start_date|date:"M j" }} – {{ trip.end_date|date:"M j, Y" }}
+</p>
+
 <form method='POST' class="card">
     {% csrf_token %}
     {{ form.non_field_errors }}
@@ -20,11 +29,24 @@ Description: Update Trip form
         <tr>
         <td></td>
         <td>
-            <input type='submit' name='Update' value='Save Trip' class="btn">
-            <button type="button" class="btn btn-ghost" onclick="location.href='{% url 'show_trips' %}'">Cancel</button>
+            <input type='submit' value='Save Trip' class="btn">
+            <a class="btn btn-ghost" href="{% url 'view_trip' trip.pk %}">Cancel</a>
         </td>
         </tr>
     </table>
 </form>
+
+{% comment %} Separate form: HTML forms can't be nested, and this one posts to the delete URL {% endcomment %}
+<section class="danger-zone">
+    <div>
+        <h2>Delete this trip</h2>
+        <p>Removes your {{ trip.destination }} trip along with all of its flights and reservations. This can't be undone.</p>
+    </div>
+    <form method="POST" action="{% url 'delete_trip' trip.pk %}"
+          onsubmit="return confirm('Delete this trip and all of its flights and reservations? This cannot be undone.');">
+        {% csrf_token %}
+        <input type="submit" value="Delete Trip" class="btn btn-danger">
+    </form>
+</section>
 
 {% endblock %}

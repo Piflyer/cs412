@@ -12,9 +12,9 @@ from django.db.models.query import QuerySet
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
-from django.views.generic import ListView, CreateView, UpdateView, DetailView
+from django.views.generic import ListView, CreateView, UpdateView, DetailView, DeleteView
 from .models import Traveler, Trip, FlightLeg, Reservation
-from .forms import CreateTravelerForm, CreateTripForm, UpdateTripForm, FlightLegForm, CreateReservationForm
+from .forms import CreateTravelerForm, CreateTripForm, UpdateTripForm, FlightLegForm, CreateReservationForm, UpdateReservationForm, UpdateFlightLegForm
 
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
@@ -195,3 +195,72 @@ class CreateReservation(CustomLoginRequiredMixin, CreateView):
     
     def get_success_url(self):
         return reverse('view_trip', kwargs={'pk': self.kwargs['pk']})
+
+class UpdateReservation(CustomLoginRequiredMixin, UpdateView):
+    '''
+    Handles trip Updates
+    '''
+    model = Reservation
+    form_class = UpdateReservationForm
+    template_name = "trippy/update_reservation.html"
+    context_object_name = "res"
+    
+    def get_queryset(self):
+        '''Only allow reservations on the logged-in traveler's own trips'''
+        return Reservation.objects.filter(trip__traveler=self.get_traveler())
+    
+    def get_success_url(self):
+        # go back to the trip this reservation belongs to
+        return reverse('view_trip', kwargs={'pk': self.object.trip.pk})
+
+class UpdateFlight(CustomLoginRequiredMixin, UpdateView):
+    '''
+    Handles trip Updates
+    '''
+    model = FlightLeg
+    form_class = UpdateFlightLegForm
+    template_name = "trippy/update_flight_leg.html"
+    context_object_name = "flight"
+    
+    def get_queryset(self):
+        '''Only allow reservations on the logged-in traveler's own trips'''
+        return FlightLeg.objects.filter(trip__traveler=self.get_traveler())
+    
+    def get_success_url(self):
+        # go back to the trip this reservation belongs to
+        return reverse('view_trip', kwargs={'pk': self.object.trip.pk})
+
+class DeleteFlightView(CustomLoginRequiredMixin, DeleteView):
+    '''Delete a flight leg (triggered from the update page)'''
+    model = FlightLeg
+    http_method_names = ['post']
+    
+    def get_queryset(self):
+        return FlightLeg.objects.filter(trip__traveler=self.get_traveler())
+    
+    def get_success_url(self):
+        return reverse('view_trip', kwargs={'pk': self.object.trip.pk})
+
+class DeleteReservation(CustomLoginRequiredMixin, DeleteView):
+    '''Delete a reservation (triggered from the update page)'''
+    model = Reservation
+    http_method_names = ['post']
+    
+    def get_queryset(self):
+        return Reservation.objects.filter(trip__traveler=self.get_traveler())
+    
+    def get_success_url(self):
+        return reverse('view_trip', kwargs={'pk': self.object.trip.pk})
+
+class DeleteTripView(CustomLoginRequiredMixin, DeleteView):
+    '''Delete a trip (triggered from the update page). Its flights and reservations go with it.'''
+    model = Trip
+    http_method_names = ['post']
+
+    def get_queryset(self):
+        '''Only allow the logged-in traveler's own trips'''
+        return Trip.objects.filter(traveler=self.get_traveler())
+
+    def get_success_url(self):
+        # the trip page no longer exists, so go back to the trips list
+        return reverse('show_trips')

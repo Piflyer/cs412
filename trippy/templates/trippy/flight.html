@@ -48,6 +48,9 @@ Description: Detail page for one flight leg
     </table>
 </div>
 
-<a class="btn" href="{% url 'view_trip' flight.trip.pk %}">Back to {{ flight.trip.destination }}</a>
+<div class="btn-row">
+    <a class="btn btn-accent" href="{% url 'update_flight' flight.pk %}">Edit flight</a>
+    <a class="btn btn-ghost" href="{% url 'view_trip' flight.trip.pk %}">Back to {{ flight.trip.destination }}</a>
+</div>
 
 {% endblock %}

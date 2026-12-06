@@ -12,6 +12,10 @@ class CreateTravelerForm(forms.ModelForm):
     class Meta:
         model = Traveler
         fields = ["home_airport", "airline_loyalty"]
+        widgets = {
+            "home_airport": forms.TextInput(),
+            "airline_loyalty": forms.TextInput(),
+        }
 
 class CreateTripForm(forms.ModelForm):
     '''Create a form to add a trip'''
@@ -20,6 +24,7 @@ class CreateTripForm(forms.ModelForm):
         model = Trip
         fields = ["destination", "start_date", "end_date", "notes"]
         widgets = {
+            "destination": forms.TextInput(),
             "start_date": forms.DateInput(attrs={"type": "date"}),
             "end_date": forms.DateInput(attrs={"type": "date"}),
         }
@@ -44,10 +49,16 @@ class FlightLegForm(forms.ModelForm):
         model = FlightLeg
         fields = ["airline", "flight_number", "flight_date", "origin_city", "destination_city", "scheduled_departure", "scheduled_arrival", "departure_gate", "aircraft_type"]
         widgets = {
+            "airline": forms.TextInput(),
+            "origin_city": forms.TextInput(),
+            "destination_city": forms.TextInput(),
+            "departure_gate": forms.TextInput(),
+            "aircraft_type": forms.TextInput(),
             "flight_date": forms.DateInput(attrs={"type": "date"}),
             "scheduled_departure": forms.DateTimeInput(attrs={"type": "datetime-local"}),
             "scheduled_arrival": forms.DateTimeInput(attrs={"type": "datetime-local"}),
         }
+
 
 class CreateReservationForm(forms.ModelForm):
     '''Create a form to add a trip'''
@@ -56,9 +67,13 @@ class CreateReservationForm(forms.ModelForm):
         model = Reservation
         fields = ["category", "name", "confirmation_code", "address", "start_date", "end_date"]
         widgets = {
+            "name": forms.TextInput(),
+            "confirmation_code": forms.TextInput(),
+            "address": forms.TextInput(),
             "start_date": forms.DateInput(attrs={"type": "date"}),
             "end_date": forms.DateInput(attrs={"type": "date"}),
         }
+
 
     def clean(self):
         '''make sure the trip doesn't end before it starts'''
@@ -68,3 +83,13 @@ class CreateReservationForm(forms.ModelForm):
         if start and end and end < start:
             raise forms.ValidationError("End date must be on or after the start date.")
         return cleaned
+
+class UpdateReservationForm(CreateReservationForm):
+    '''Update an existing trip, same fields and validation as create'''
+    class Meta(CreateReservationForm.Meta):
+        pass
+
+class UpdateFlightLegForm(FlightLegForm):
+    '''Update an existing trip, same fields and validation as create'''
+    class Meta(FlightLegForm.Meta):
+        pass

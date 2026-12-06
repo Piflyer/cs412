@@ -1,0 +1,53 @@
+{% extends 'trippy/base.html' %}
+{% comment %}
+Author: Tim Nguyen (tim7@bu.edu), 12/6/2026
+Description: Edit a flight leg on a trip, with an option to delete it at the bottom
+{% endcomment %}
+
+{% block content %}
+
+<p class="eyebrow back-link"><a href="{% url 'view_flight' flight.pk %}">← {{ flight.airline }} {{ flight.flight_number }}</a></p>
+
+<div class="page-head">
+    <h1>Edit Flight</h1>
+    <span class="status status--{{ flight.status }}">{{ flight.get_status_display }}</span>
+</div>
+<p class="muted form-sub">
+    {{ flight.origin_city }} → {{ flight.destination_city }} ·
+    {{ flight.trip.destination }}
+</p>
+
+<form method='POST' class="card">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <table>
+        {% for field in form %}
+        <tr>
+            <th>{{ field.label }}</th>
+            <td>{{ field }} {{ field.errors }}</td>
+        </tr>
+        {% endfor %}
+        <tr>
+        <td></td>
+        <td>
+            <input type='submit' value='Save Changes' class="btn">
+            <a class="btn btn-ghost" href="{% url 'view_flight' flight.pk %}">Cancel</a>
+        </td>
+        </tr>
+    </table>
+</form>
+
+{% comment %} Separate form: HTML forms can't be nested, and this one posts to the delete URL {% endcomment %}
+<section class="danger-zone">
+    <div>
+        <h2>Delete this flight</h2>
+        <p>Removes {{ flight.airline }} {{ flight.flight_number }} from your {{ flight.trip.destination }} trip. This can't be undone.</p>
+    </div>
+    <form method="POST" action="{% url 'delete_flight' flight.pk %}"
+          onsubmit="return confirm('Delete {{ flight.airline|escapejs }} {{ flight.flight_number }}? This cannot be undone.');">
+        {% csrf_token %}
+        <input type="submit" value="Delete Flight" class="btn btn-danger">
+    </form>
+</section>
+
+{% endblock %}

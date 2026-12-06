@@ -59,10 +59,10 @@ Description: Detail page for one trip, showing its flights first and then its re
                 {% if reservation.end_date %} – {{ reservation.end_date|date:"M j" }}{% endif %}
             </span>
             <span class="trip-row__dest">{{ reservation.name|default:reservation.get_category_display }}</span>
-            <span class="trip-row__when">{{ reservation.get_category_display }}</span>
-            <span class="trip-row__action">
-                {% if reservation.confirmation_code %}Conf. {{ reservation.confirmation_code }}{% endif %}
+            <span class="trip-row__when">
+                {{ reservation.get_category_display }}{% if reservation.confirmation_code %} · Conf. {{ reservation.confirmation_code }}{% endif %}
             </span>
+            <a class="trip-row__action" href="{% url 'update_reservation' reservation.pk %}">Edit</a>
             {% if reservation.address %}
             <ul class="trip-row__flights">
                 <li>{{ reservation.address }}</li>
