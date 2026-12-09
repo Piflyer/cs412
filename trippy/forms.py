@@ -13,7 +13,7 @@ class CreateTravelerForm(forms.ModelForm):
         model = Traveler
         fields = ["home_airport", "airline_loyalty"]
         widgets = {
-            "home_airport": forms.TextInput(),
+            "home_airport": forms.TextInput(), #doing this so don't have a giant word box
             "airline_loyalty": forms.TextInput(),
         }
 
@@ -37,6 +37,12 @@ class CreateTripForm(forms.ModelForm):
         if start and end and end < start:
             raise forms.ValidationError("End date must be on or after the start date.")
         return cleaned
+
+class UpdateTravelerForm(forms.ModelForm):
+    '''Update traveler info'''
+    class Meta:
+        model = Traveler
+        fields = ['home_airport', 'airline_loyalty']
 
 class UpdateTripForm(CreateTripForm):
     '''Update an existing trip, same fields and validation as create'''
@@ -93,3 +99,16 @@ class UpdateFlightLegForm(FlightLegForm):
     '''Update an existing trip, same fields and validation as create'''
     class Meta(FlightLegForm.Meta):
         pass
+
+class FlightLookupForm(forms.ModelForm):
+    '''Look up by flight number and date'''
+    class Meta:
+        model = FlightLeg
+        fields = ["airline", "flight_number", "flight_date", "confirmation_code"]
+        labels = {"airline": "Airline code (e.g. UA, DL, B6)", "confirmation_code": "Confirmation code (optional)"}
+        widgets = {
+            "airline": forms.TextInput(attrs={"placeholder": "UA", "maxlength": 3}),
+            "flight_number": forms.NumberInput(attrs={"placeholder": "1234"}),
+            "flight_date": forms.DateInput(attrs={"type": "date"}),
+            "confirmation_code": forms.TextInput(attrs={"placeholder": "ABC123", "style": "text-transform: uppercase"}),
+        }

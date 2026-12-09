@@ -1,56 +1,197 @@
 {% extends 'trippy/base.html' %}
+{% load tz %}
 {% comment %}
 Author: Tim Nguyen (tim7@bu.edu), 12/3/2026
-Description: Detail page for one flight leg
+Description: Detail page for one flight leg: status-colored header, departure/arrival board
 {% endcomment %}
 
 {% block content %}
 
-<div class="page-head">
-    <h1>{{ flight.airline }} {{ flight.flight_number }}</h1>
-    <span class="status status--{{ flight.status }}">{{ flight.get_status_display }}</span>
-</div>
-<p class="muted">
-    {{ flight.origin_city }} → {{ flight.destination_city }} ·
-    {{ flight.flight_date|date:"D, M j, Y" }}
-</p>
+<p class="eyebrow back-link"><a href="{% url 'view_trip' flight.trip.pk %}">← {{ flight.trip.destination }}</a></p>
 
-<div class="card">
-    <table>
-        <tr>
-            <th>Scheduled departure</th>
-            <td>{{ flight.scheduled_departure|date:"D M j, g:i A" }}</td>
-        </tr>
-        <tr>
-            <th>Estimated departure</th>
-            <td>{% if flight.estimated_actual_departure %}{{ flight.estimated_actual_departure|date:"D M j, g:i A" }}{% else %}—{% endif %}</td>
-        </tr>
-        <tr>
-            <th>Scheduled arrival</th>
-            <td>{{ flight.scheduled_arrival|date:"D M j, g:i A" }}</td>
-        </tr>
-        <tr>
-            <th>Estimated arrival</th>
-            <td>{% if flight.estimated_actual_arrival %}{{ flight.estimated_actual_arrival|date:"D M j, g:i A" }}{% else %}—{% endif %}</td>
-        </tr>
-        <tr>
-            <th>Departure gate</th>
-            <td>{{ flight.departure_gate|default:"—" }}</td>
-        </tr>
-        <tr>
-            <th>Aircraft</th>
-            <td>{{ flight.aircraft_type|default:"—" }}</td>
-        </tr>
-        <tr>
-            <th>Inbound flight</th>
-            <td>{{ flight.inbound_flight|default:"—" }}</td>
-        </tr>
-    </table>
-</div>
+{% comment %} The whole header takes its color from the flight status {% endcomment %}
+<section class="flight-hero flight-hero--{{ flight.status }}">
+    <div class="flight-hero__top">
+        <h1>{{ flight.airline }} {{ flight.flight_number }}</h1>
+        <span class="status status--{{ flight.status }}">{{ flight.get_status_display }}</span>
+        {% if flight.confirmation_code %}
+        <button type="button" class="conf" data-copy="{{ flight.confirmation_code|upper }}">
+            Conf. <strong>{{ flight.confirmation_code|upper }}</strong> <span class="conf__hint">Copy</span>
+        </button>
+        {% endif %}
+    </div>
+    <p class="flight-hero__date">
+        {{ flight.flight_date|date:"l, M j, Y" }}{% if flight.aircraft_type %} · {{ flight.aircraft_type }}{% endif %}
+        · <a href="{{ flight.flightaware_url }}" target="_blank" rel="noopener">FlightAware ↗</a>
+    </p>
+
+    {% comment %} best known times: actual/estimated if we have them, otherwise scheduled (|default keeps the datetime, firstof would turn it into text) {% endcomment %}
+    {% with dep=flight.estimated_actual_departure|default:flight.scheduled_departure arr=flight.estimated_actual_arrival|default:flight.scheduled_arrival %}
+
+    {% comment %} Departure times show in the origin airport's zone, arrival times in the destination's {% endcomment %}
+    {% if flight.status == 'delayed' %}
+        {% timezone flight.origin_zone %}
+        <p class="flight-hero__note">Delayed {{ flight.departure_delay }} min · now departs {{ dep|date:"g:i A T" }}</p>
+        {% endtimezone %}
+    {% elif flight.status == 'cancelled' %}
+        <p class="flight-hero__note">This flight is cancelled. Check with the airline about rebooking.</p>
+    {% elif flight.status == 'departed' %}
+        {% timezone flight.destination_zone %}
+        <p class="flight-hero__note">In the air · lands around {{ arr|date:"g:i A T" }}</p>
+        {% endtimezone %}
+    {% elif flight.status == 'arrived' %}
+        {% timezone flight.destination_zone %}
+        <p class="flight-hero__note">Landed {{ arr|date:"g:i A T" }}{% if flight.arrival_gate %} at gate {{ flight.arrival_gate }}{% endif %}</p>
+        {% endtimezone %}
+    {% endif %}
+
+    <div class="leg">
+        <div class="leg__end">
+            {% timezone flight.origin_zone %}
+            <p class="eyebrow">Depart</p>
+            <p class="leg__city">{{ flight.origin_city }}</p>
+            <p class="leg__label leg__label--{{ flight.departure_label|lower }}">{{ flight.departure_label }}</p>
+            <p class="leg__time{% if flight.departure_delay %} leg__time--late{% endif %}{% if flight.status == 'cancelled' %} leg__time--cancelled{% endif %}">
+                {{ dep|date:"g:i A" }}
+            </p>
+            <p class="leg__tz">{{ dep|date:"T" }}</p>
+            {% if flight.departure_delay %}
+            <p class="leg__was">Sched. <s>{{ flight.scheduled_departure|date:"g:i A" }}</s> <span class="leg__late">+{{ flight.departure_delay }} min</span></p>
+            {% endif %}
+            {% endtimezone %}
+            <p class="chips">
+                {% if flight.terminal %}<span class="chip">Terminal {{ flight.terminal }}</span>{% endif %}
+                {% if flight.departure_gate %}<span class="chip chip--gate">Gate {{ flight.departure_gate }}</span>{% endif %}
+            </p>
+        </div>
+
+        <div class="leg__line" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+        </div>
+
+        <div class="leg__end leg__end--arrive">
+            {% timezone flight.destination_zone %}
+            <p class="eyebrow">Arrive</p>
+            <p class="leg__city">{{ flight.destination_city }}</p>
+            <p class="leg__label leg__label--{{ flight.arrival_label|lower }}">{{ flight.arrival_label }}</p>
+            <p class="leg__time{% if flight.arrival_delay %} leg__time--late{% endif %}{% if flight.status == 'cancelled' %} leg__time--cancelled{% endif %}">
+                {{ arr|date:"g:i A" }}
+            </p>
+            <p class="leg__tz">{{ arr|date:"T" }}</p>
+            {% if flight.arrival_delay %}
+            <p class="leg__was">Sched. <s>{{ flight.scheduled_arrival|date:"g:i A" }}</s> <span class="leg__late">+{{ flight.arrival_delay }} min</span></p>
+            {% endif %}
+            {% endtimezone %}
+            <p class="chips">
+                {% if flight.arrival_gate %}<span class="chip chip--gate">Gate {{ flight.arrival_gate }}</span>{% endif %}
+            </p>
+        </div>
+    </div>
+    {% endwith %}
+</section>
+
+{% comment %} Where our plane is coming from: only useful before we board {% endcomment %}
+{% if flight.inbound_flight and flight.status == 'ontime' or flight.inbound_flight and flight.status == 'delayed' %}
+{% with turn=flight.inbound_turn_minutes %}
+<section class="inbound{% if turn is not None and turn < 30 %} inbound--tight{% endif %}">
+    <p class="eyebrow">Your plane is coming from</p>
+    {% if flight.inbound_ident %}
+        <div class="inbound__row">
+            <a class="inbound__code" href="{{ flight.inbound_url }}" target="_blank" rel="noopener">{{ flight.inbound_ident }} ↗</a>
+            <span class="inbound__route">{{ flight.inbound_origin }} → {{ flight.origin_city }}</span>
+            {% if flight.inbound_status %}<span class="chip">{{ flight.inbound_status }}</span>{% endif %}
+        </div>
+        {% if flight.inbound_arrival %}
+        <p class="inbound__detail">
+            {% comment %} the inbound plane lands at our departure airport {% endcomment %}
+            {% timezone flight.origin_zone %}Lands {{ flight.inbound_arrival|date:"g:i A T" }}{% endtimezone %}
+            {% if turn is not None %}
+                {% if turn < 0 %}
+                    · <strong>{{ turn|stringformat:"d"|slice:"1:" }} min after your scheduled departure. Expect a delay.</strong>
+                {% elif turn < 30 %}
+                    · <strong>only {{ turn }} min to turn around. Your flight may leave late.</strong>
+                {% else %}
+                    · {{ turn }} min before your departure
+                {% endif %}
+            {% endif %}
+        </p>
+        {% endif %}
+    {% else %}
+        <p class="inbound__detail">
+            <a href="{{ flight.inbound_url }}" target="_blank" rel="noopener">Track inbound flight on FlightAware ↗</a>
+            · Press Refresh for details.
+        </p>
+    {% endif %}
+</section>
+{% endwith %}
+{% endif %}
+
+{% comment %} Scheduled vs. estimated/actual. estimated_actual_* holds the real time once it's happened {% endcomment %}
+<section class="times">
+    <div class="times__col">
+        {% timezone flight.origin_zone %}
+        <p class="eyebrow">Departure · {{ flight.origin_city }}</p>
+        <dl>
+            <div><dt>Scheduled</dt><dd>{{ flight.scheduled_departure|date:"D M j, g:i A T" }}</dd></div>
+            {% if flight.estimated_actual_departure %}
+                <div class="{% if flight.has_departed %}times__actual{% else %}times__est{% endif %}">
+                    <dt>{{ flight.departure_label }}</dt>
+                    <dd>{{ flight.estimated_actual_departure|date:"g:i A" }}
+                        {% if flight.departure_delay %}<span class="times__late">+{{ flight.departure_delay }} min</span>
+                        {% elif flight.has_departed %}<span class="times__ok">on time</span>{% endif %}
+                    </dd>
+                </div>
+            {% else %}
+                <div><dt>Estimated</dt><dd class="muted">No estimate yet</dd></div>
+            {% endif %}
+        </dl>
+        {% endtimezone %}
+    </div>
+
+    <div class="times__col">
+        {% timezone flight.destination_zone %}
+        <p class="eyebrow">Arrival · {{ flight.destination_city }}</p>
+        <dl>
+            <div><dt>Scheduled</dt><dd>{{ flight.scheduled_arrival|date:"D M j, g:i A T" }}</dd></div>
+            {% if flight.estimated_actual_arrival %}
+                <div class="{% if flight.has_arrived %}times__actual{% else %}times__est{% endif %}">
+                    <dt>{{ flight.arrival_label }}</dt>
+                    <dd>{{ flight.estimated_actual_arrival|date:"g:i A" }}
+                        {% if flight.arrival_delay %}<span class="times__late">+{{ flight.arrival_delay }} min</span>
+                        {% elif flight.has_arrived %}<span class="times__ok">on time</span>{% endif %}
+                    </dd>
+                </div>
+            {% else %}
+                <div><dt>Estimated</dt><dd class="muted">No estimate yet</dd></div>
+            {% endif %}
+        </dl>
+        {% endtimezone %}
+    </div>
+</section>
+
+<p class="muted refreshed">
+    {% if flight.last_refreshed %}Updated from FlightAware {{ flight.last_refreshed|timesince }} ago{% else %}Not synced with FlightAware yet{% endif %}
+</p>
 
 <div class="btn-row">
     <a class="btn btn-accent" href="{% url 'update_flight' flight.pk %}">Edit flight</a>
+    <form method="POST" action="{% url 'refresh_flight' flight.pk %}">
+        {% csrf_token %}
+        <input type="submit" value="Refresh from FlightAware" class="btn">
+    </form>
     <a class="btn btn-ghost" href="{% url 'view_trip' flight.trip.pk %}">Back to {{ flight.trip.destination }}</a>
 </div>
+
+<script>
+// copy the confirmation code
+document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        navigator.clipboard.writeText(btn.dataset.copy);
+        var hint = btn.querySelector('.conf__hint');
+        hint.textContent = 'Copied';
+        setTimeout(function () { hint.textContent = 'Copy'; }, 1500);
+    });
+});
+</script>
 
 {% endblock %}

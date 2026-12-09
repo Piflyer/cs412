@@ -1,4 +1,5 @@
 {% extends 'trippy/base.html' %}
+{% load tz %}
 {% comment %}
 Author: Tim Nguyen (tim7@bu.edu), 12/3/2026
 Description: Detail page for one trip, showing its flights first and then its reservations
@@ -27,22 +28,23 @@ Description: Detail page for one trip, showing its flights first and then its re
 {% comment %} Flights always come first, before hotels and other reservations {% endcomment %}
 <section class="trip-section">
     <h2 class="section-title">Flights</h2>
-    <ul class="flight-list">
+    {% comment %} Each row gets a left stripe in its status color {% endcomment %}
+    <ul class="flight-rows">
     {% for flight in trip.get_flights %}
-        <li class="flight">
-            <a class="flight__code" href="{% url 'view_flight' flight.pk %}">{{ flight.airline }} {{ flight.flight_number }}</a>
-            <span class="flight__route">{{ flight.origin_city }} → {{ flight.destination_city }}</span>
-            <span class="flight__time">
-                {{ flight.scheduled_departure|date:"D M j, g:i A" }}
-                {% if flight.estimated_actual_departure and flight.estimated_actual_departure != flight.scheduled_departure %}
-                    <span class="flight__est">est. {{ flight.estimated_actual_departure|date:"g:i A" }}</span>
-                {% endif %}
+        <li class="flight-row flight-row--{{ flight.status }}">
+            <a class="flight-row__code" href="{% url 'view_flight' flight.pk %}">{{ flight.airline }} {{ flight.flight_number }}</a>
+            <span class="flight-row__route">{{ flight.origin_city }} → {{ flight.destination_city }}</span>
+            <span class="flight-row__time">
+                {% with dep=flight.estimated_actual_departure|default:flight.scheduled_departure %}
+                {% timezone flight.origin_zone %}{{ dep|date:"D M j, g:i A T" }}{% endtimezone %}
+                {% endwith %}
+                {% if flight.departure_delay %}<span class="flight-row__late">+{{ flight.departure_delay }}m</span>{% endif %}
             </span>
-            <span class="flight__gate">{% if flight.departure_gate %}Gate {{ flight.departure_gate }}{% endif %}</span>
             <span class="status status--{{ flight.status }}">{{ flight.get_status_display }}</span>
+            <span class="flight-row__meta">{% if flight.departure_gate %}<span class="chip chip--gate">Gate {{ flight.departure_gate }}</span>{% endif %}{% if flight.confirmation_code %}<span class="chip">Conf. {{ flight.confirmation_code|upper }}</span>{% endif %}</span>
         </li>
     {% empty %}
-        <li class="flight flight--empty">No flights added yet.</li>
+        <li class="muted">No flights added yet. <a href="{% url 'create_flight' trip.pk %}">Add one</a></li>
     {% endfor %}
     </ul>
 </section>

@@ -12,9 +12,12 @@ from django.db.models.query import QuerySet
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
+from django.db.models import Q
+from django.views import View
 from django.views.generic import ListView, CreateView, UpdateView, DetailView, DeleteView
 from .models import Traveler, Trip, FlightLeg, Reservation
-from .forms import CreateTravelerForm, CreateTripForm, UpdateTripForm, FlightLegForm, CreateReservationForm, UpdateReservationForm, UpdateFlightLegForm
+from .flightaware import find_flight, apply_flight, FlightAwareError, apply_inbound, get_flight_by_id
+from .forms import CreateTravelerForm, CreateTripForm, UpdateTripForm, FlightLegForm, CreateReservationForm, UpdateReservationForm, UpdateFlightLegForm, FlightLookupForm, UpdateTravelerForm
 
 
 class CustomLoginRequiredMixin(LoginRequiredMixin):
@@ -28,7 +31,7 @@ class CustomLoginRequiredMixin(LoginRequiredMixin):
         return Traveler.objects.filter(user=self.request.user).first()
 
     def dispatch(self, request, *args, **kwargs):
-        # logged in but no traveler yet (e.g. account made in mini_insta) -> set one up
+        # logged in but no traveler yet -> set one up
         if request.user.is_authenticated and not self.get_traveler():
             return redirect('setup_traveler')
         return super().dispatch(request, *args, **kwargs)
@@ -40,10 +43,11 @@ class SetupTravelerView(LoginRequiredMixin, CreateView):
     template_name = 'trippy/setup_traveler_form.html'
 
     def get_login_url(self) -> str:
+        #return login
         return reverse('trippy_login')
 
     def dispatch(self, request, *args, **kwargs):
-        # already set up -> go home
+        # go home if setup
         if request.user.is_authenticated and Traveler.objects.filter(user=request.user).exists():
             return redirect('show_trips')
         return super().dispatch(request, *args, **kwargs)
@@ -54,6 +58,7 @@ class SetupTravelerView(LoginRequiredMixin, CreateView):
         return super().form_valid(form)
 
     def get_success_url(self):
+        #move to home page
         return reverse('show_trips')
 class CreateTravelerView(CreateView):
     '''Create a new account and traveler'''
@@ -67,6 +72,7 @@ class CreateTravelerView(CreateView):
         return context
 
     def form_valid(self, form):
+        #validate if form is valid
         user_form = UserCreationForm(self.request.POST)
         # if the username/password is invalid, show the page again with errors
         if not user_form.is_valid():
@@ -81,6 +87,14 @@ class CreateTravelerView(CreateView):
         '''go to the trips page after signing up'''
         return reverse('show_trips')
 
+class UpdateTravelerView(CustomLoginRequiredMixin, UpdateView):
+    '''Let Logged-in travelers edit home airport/loyalty'''
+    model = Traveler
+    form_class = UpdateTravelerForm
+    template_name = "trippy/update_traveler_form.html"
+    def get_object(self):
+        # get travelers ID
+        return self.get_traveler()
 
 class ShowTripsView(CustomLoginRequiredMixin, ListView):
     '''Show the logged in traveler's upcoming and previous trips'''
@@ -89,8 +103,12 @@ class ShowTripsView(CustomLoginRequiredMixin, ListView):
     context_object_name = "trips"
 
     def get_queryset(self):
-        '''Only the logged-in traveler's trips'''
-        return Trip.objects.filter(traveler=self.get_traveler())
+        '''Only the logged-in traveler's trips and query through'''
+        trips =  Trip.objects.filter(traveler=self.get_traveler())
+        q = self.request.GET.get('q')
+        if q:
+            trips = trips.filter(Q(destination__icontains=q) | Q(notes__icontains=q) | Q(flightleg__flight_number__icontains=q) | Q(reservation__name__icontains=q)).distinct()
+        return trips
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         # split trips into upcoming and previous
@@ -135,32 +153,44 @@ class TripDetailView(CustomLoginRequiredMixin, DetailView):
     model = Trip
     template_name = "trippy/trip.html"
     context_object_name = "trip"
-    
+
     def get_queryset(self) -> QuerySet[Any, Any]:
         return Trip.objects.filter(traveler=self.get_traveler())
 
 class CreateFlightView(CustomLoginRequiredMixin, CreateView):
-    '''Create a new FlightLeg for each trip'''
-    form_class = FlightLegForm
+    '''Add a flight by number + '''
+    form_class = FlightLookupForm
     template_name = "trippy/create_flight_leg.html"
 
     def get_trip(self):
-        # get trip from IRL, if its been logged in
+        # get the specific to link flight under
         return get_object_or_404(Trip, pk=self.kwargs['pk'], traveler=self.get_traveler())
-    
+
     def get_context_data(self, **kwargs):
-        #pass trip into the template
+        # load trip for UI
         context = super().get_context_data(**kwargs)
         context['trip'] = self.get_trip()
         return context
-    
+
     def form_valid(self, form):
-        #attach the FlightLeg to the trip
-        form.instance.trip = self.get_trip()
+        # validate if the form is valid
+        leg = form.instance
+        leg.trip = self.get_trip()
+        leg.airline = leg.airline.upper()
+        try:
+            #find the flight on FlightAware
+            flight = find_flight(leg.airline, leg.flight_number, form.cleaned_data["flight_date"].date())
+        except FlightAwareError as e:
+            # show the problem on the form instead of crashing
+            form.add_error(None, str(e))
+            return self.form_invalid(form)
+        #flightaware helper to update flight
+        apply_flight(leg, flight)
         return super().form_valid(form)
-    
+
     def get_success_url(self):
-        return reverse('show_trips')
+        #return back to homepage
+        return reverse('view_flight', kwargs={'pk': self.object.pk})
 
 class FlightLegDetailView(CustomLoginRequiredMixin, DetailView):
     '''
@@ -169,8 +199,9 @@ class FlightLegDetailView(CustomLoginRequiredMixin, DetailView):
     model = FlightLeg
     template_name = "trippy/flight.html"
     context_object_name = "flight"
-    
+
     def get_queryset(self):
+        '''Only allow reservations on the logged-in traveler's own trips'''
         return FlightLeg.objects.filter(trip__traveler=self.get_traveler())
 
 class CreateReservation(CustomLoginRequiredMixin, CreateView):
@@ -181,19 +212,20 @@ class CreateReservation(CustomLoginRequiredMixin, CreateView):
     def get_trip(self):
         # get trip from IRL, if its been logged in
         return get_object_or_404(Trip, pk=self.kwargs['pk'], traveler=self.get_traveler())
-    
+
     def get_context_data(self, **kwargs):
         #pass trip into the template
         context = super().get_context_data(**kwargs)
         context['trip'] = self.get_trip()
         return context
-    
+
     def form_valid(self, form):
         #attach the FlightLeg to the trip
         form.instance.trip = self.get_trip()
         return super().form_valid(form)
-    
+
     def get_success_url(self):
+        # go back to the trip this reservation belongs to
         return reverse('view_trip', kwargs={'pk': self.kwargs['pk']})
 
 class UpdateReservation(CustomLoginRequiredMixin, UpdateView):
@@ -204,11 +236,11 @@ class UpdateReservation(CustomLoginRequiredMixin, UpdateView):
     form_class = UpdateReservationForm
     template_name = "trippy/update_reservation.html"
     context_object_name = "res"
-    
+
     def get_queryset(self):
         '''Only allow reservations on the logged-in traveler's own trips'''
         return Reservation.objects.filter(trip__traveler=self.get_traveler())
-    
+
     def get_success_url(self):
         # go back to the trip this reservation belongs to
         return reverse('view_trip', kwargs={'pk': self.object.trip.pk})
@@ -221,11 +253,11 @@ class UpdateFlight(CustomLoginRequiredMixin, UpdateView):
     form_class = UpdateFlightLegForm
     template_name = "trippy/update_flight_leg.html"
     context_object_name = "flight"
-    
+
     def get_queryset(self):
         '''Only allow reservations on the logged-in traveler's own trips'''
         return FlightLeg.objects.filter(trip__traveler=self.get_traveler())
-    
+
     def get_success_url(self):
         # go back to the trip this reservation belongs to
         return reverse('view_trip', kwargs={'pk': self.object.trip.pk})
@@ -234,26 +266,30 @@ class DeleteFlightView(CustomLoginRequiredMixin, DeleteView):
     '''Delete a flight leg (triggered from the update page)'''
     model = FlightLeg
     http_method_names = ['post']
-    
+
     def get_queryset(self):
+        '''Only allow reservations on the logged-in traveler's own trips'''
         return FlightLeg.objects.filter(trip__traveler=self.get_traveler())
-    
+
     def get_success_url(self):
+        # navigate back to trips
         return reverse('view_trip', kwargs={'pk': self.object.trip.pk})
 
 class DeleteReservation(CustomLoginRequiredMixin, DeleteView):
     '''Delete a reservation (triggered from the update page)'''
     model = Reservation
     http_method_names = ['post']
-    
+
     def get_queryset(self):
+        # filter by traveler
         return Reservation.objects.filter(trip__traveler=self.get_traveler())
-    
+
     def get_success_url(self):
+        # link back to trips
         return reverse('view_trip', kwargs={'pk': self.object.trip.pk})
 
 class DeleteTripView(CustomLoginRequiredMixin, DeleteView):
-    '''Delete a trip (triggered from the update page). Its flights and reservations go with it.'''
+    '''Delete a trip.'''
     model = Trip
     http_method_names = ['post']
 
@@ -262,5 +298,26 @@ class DeleteTripView(CustomLoginRequiredMixin, DeleteView):
         return Trip.objects.filter(traveler=self.get_traveler())
 
     def get_success_url(self):
-        # the trip page no longer exists, so go back to the trips list
+        # go back to the trips list
         return reverse('show_trips')
+
+class RefreshFlightView(CustomLoginRequiredMixin, View):
+    '''Pull the latest status, gate, and times from FlightAware'''
+    def post(self, request, pk):
+        # get the latest updates
+        leg = get_object_or_404(FlightLeg, pk=pk, trip__traveler=self.get_traveler())
+        try:
+            #there could be errors
+            if leg.fa_flight_id:
+                # search by exact flight
+                flight = get_flight_by_id(leg.fa_flight_id)
+            else:
+                flight = find_flight(leg.airline, leg.flight_number, timezone.localtime(leg.flight_date).date())
+            apply_flight(leg, flight)
+            if leg.status in (FlightLeg.FlightStatus.ONTIME, FlightLeg.FlightStatus.DELAYED):
+                apply_inbound(leg)
+                #Still scheduled flight
+            leg.save()
+        except FlightAwareError:
+            pass
+        return redirect('view_flight', pk=pk)

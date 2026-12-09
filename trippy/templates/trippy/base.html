@@ -14,6 +14,7 @@ Description: Base HTML file for trippy
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
         <link rel="stylesheet" href="{% static 'trippy.css' %}">
+        {% block head %}{% endblock %}
     </head>
     <body>
         <header class="site-header">
@@ -31,7 +32,7 @@ Description: Base HTML file for trippy
                 </nav>
                 <div class="site-user">
                 {% if request.user.is_authenticated %}
-                    <span>{{ request.user }}</span>
+                    <a class="site-user__name" href="{% url 'update_traveler' %}" title="Edit your profile">{{ request.user }}</a>
                     <form method="POST" action="{% url 'trippy_logout' %}">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-ghost btn-sm">Log out</button>

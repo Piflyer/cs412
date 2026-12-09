@@ -8,6 +8,7 @@ Description: Add a flight leg to a trip
 
 <h1> New Flight </h1>
 <p class="muted">{{ trip.destination }} · {{ trip.start_date|date:"M j" }} – {{ trip.end_date|date:"M j, Y" }}</p>
+<p class="form-hint">Enter the airline code, flight number, and date. Trippy looks up the route, times, gate, and aircraft from FlightAware.</p>
 
 <form method='POST' class="card">
     {% csrf_token %}
@@ -23,7 +24,7 @@ Description: Add a flight leg to a trip
         <td></td>
         <td>
             <input type='submit' name='Create' value='Add Flight' class="btn">
-            <button type="button" class="btn btn-ghost" onclick="location.href='{% url 'show_trips' %}'">Cancel</button>
+            <a class="btn btn-ghost" href="{% url 'view_trip' trip.pk %}">Cancel</a>
         </td>
         </tr>
     </table>

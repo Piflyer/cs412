@@ -1,0 +1,37 @@
+{% extends 'trippy/base.html' %}
+{% comment %}
+Author: Tim Nguyen (tim7@bu.edu), 12/9/2026
+Description: Edit the logged-in traveler's profile (home airport and airline loyalty)
+{% endcomment %}
+
+{% block content %}
+
+<p class="eyebrow back-link"><a href="{% url 'show_trips' %}">← My trips</a></p>
+
+<div class="page-head">
+    <h1>Your profile</h1>
+    <span class="airport-tag">{{ traveler.home_airport }}</span>
+</div>
+<p class="muted form-sub">Signed in as {{ request.user }}</p>
+
+<form method='POST' class="card">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <table>
+        {% for field in form %}
+        <tr>
+            <th>{{ field.label }}</th>
+            <td>{{ field }} {{ field.errors }}</td>
+        </tr>
+        {% endfor %}
+        <tr>
+        <td></td>
+        <td>
+            <input type='submit' value='Save Profile' class="btn">
+            <a class="btn btn-ghost" href="{% url 'show_trips' %}">Cancel</a>
+        </td>
+        </tr>
+    </table>
+</form>
+
+{% endblock %}

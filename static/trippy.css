@@ -391,3 +391,221 @@ main > h1 { margin-bottom: 24px; }
 
 /* buttons side by side under a card */
 .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+
+/* ---------- FlightAware: sync line ---------- */
+.btn-row form { margin: 0; }
+.form-hint { max-width: 520px; margin: 4px 0 20px; font-size: 0.9375rem; color: var(--ink-2); }
+
+.refreshed { margin-top: 16px; font-size: 0.875rem; }
+.refreshed + .btn-row { margin-top: 12px; }
+
+/* ---------- flight status colors ---------- */
+:root {
+    --air:       oklch(0.52 0.14 250);     /* in the air: blue */
+    --ok-soft:   oklch(0.97 0.03 155);
+    --warn-soft: oklch(0.97 0.05 80);
+    --bad-soft:  oklch(0.97 0.03 27);
+    --air-soft:  oklch(0.97 0.025 250);
+}
+.status--departed { color: var(--air); }
+
+/* each status sets --tone, everything inside uses it */
+.flight-hero, .flight-row { --tone: var(--ok); --tone-soft: var(--ok-soft); }
+.flight-hero--delayed,   .flight-row--delayed   { --tone: var(--warn);  --tone-soft: var(--warn-soft); }
+.flight-hero--cancelled, .flight-row--cancelled { --tone: var(--bad);   --tone-soft: var(--bad-soft); }
+.flight-hero--departed,  .flight-row--departed  { --tone: var(--air);   --tone-soft: var(--air-soft); }
+.flight-hero--arrived,   .flight-row--arrived   { --tone: var(--ink-3); --tone-soft: var(--hover); }
+
+/* ---------- flight page header ---------- */
+.flight-hero {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--tone);
+    border-radius: var(--r-md);
+    padding: 24px 28px 28px;
+}
+.flight-hero__top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.flight-hero__top h1 { font: 600 1.75rem/1 var(--mono); letter-spacing: 0.02em; }
+.flight-hero__date { margin-top: 8px; color: var(--ink-3); }
+.flight-hero__note {
+    margin-top: 16px;
+    padding: 10px 14px;
+    border-radius: var(--r-sm);
+    background: var(--tone-soft);
+    color: var(--tone);
+    font-weight: 600;
+}
+
+/* confirmation code: amber, click to copy */
+.conf {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    background: var(--amber-soft);
+    border: 1px solid var(--amber);
+    border-radius: var(--r-sm);
+    font: 500 0.875rem/1 var(--mono);
+    color: var(--ink);
+    cursor: pointer;
+}
+.conf strong { letter-spacing: 0.1em; font-size: 1rem; }
+.conf__hint { font-size: 0.6875rem; text-transform: uppercase; color: var(--ink-3); }
+.conf:hover { border-color: var(--ink); }
+
+/* departure / arrival board */
+.leg { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; margin-top: 24px; }
+.leg .eyebrow { color: var(--ink-3); }
+.leg__end--arrive { text-align: right; }
+.leg__city { margin-top: 6px; font-size: 1.0625rem; font-weight: 600; }
+.leg__time { margin-top: 4px; font: 500 2.25rem/1.1 var(--mono); font-variant-numeric: tabular-nums; }
+.leg__time--late { color: var(--warn); }
+.leg__time--cancelled { color: var(--ink-3); text-decoration: line-through; }
+.leg__was { margin-top: 4px; font-size: 0.8125rem; color: var(--ink-3); }
+.leg__late { color: var(--warn); font-weight: 600; }
+.leg__line {
+    align-self: center;
+    position: relative;
+    width: clamp(60px, 16vw, 160px);
+    border-top: 2px dashed var(--line);
+    color: var(--tone);
+}
+.leg__line svg {
+    position: absolute;
+    left: 50%;
+    top: -12px;
+    transform: translateX(-50%) rotate(90deg);
+    background: var(--surface);
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.chips:empty { display: none; }
+.leg__end--arrive .chips { justify-content: flex-end; }
+.chip {
+    font: 500 0.75rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 5px 8px;
+    border-radius: 4px;
+    background: var(--hover);
+    color: var(--ink-2);
+}
+.chip--gate { background: var(--amber); color: var(--ink); }   /* gate is the thing you look for */
+
+.card.details { margin-top: 24px; max-width: none; }
+
+/* ---------- trip page: flight rows with a status stripe ---------- */
+.flight-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.flight-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 6.5rem 1fr auto auto;
+    align-items: baseline;
+    gap: 6px 16px;
+    padding: 14px 16px 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--tone);
+    border-radius: var(--r-sm);
+}
+.flight-row:hover { background: var(--hover); }
+.flight-row__code { font: 600 0.9375rem/1.3 var(--mono); text-decoration: none; }
+.flight-row__code::after { content: ""; position: absolute; inset: 0; }   /* whole row clickable */
+.flight-row__route { font-weight: 600; }
+.flight-row__time { font: 500 0.875rem/1.3 var(--mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.flight-row__late { margin-left: 6px; color: var(--warn); font-weight: 600; }
+.flight-row__meta { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.flight-row__meta:empty { display: none; }
+.flight-row--cancelled .flight-row__route { color: var(--ink-3); text-decoration: line-through; }
+
+@media (max-width: 640px) {
+    .leg { grid-template-columns: 1fr; }
+    .leg__line { display: none; }
+    .leg__end--arrive { text-align: left; }
+    .leg__end--arrive .chips { justify-content: flex-start; }
+    .conf { margin-left: 0; }
+    .flight-row { grid-template-columns: 1fr auto; }
+    .flight-row__route, .flight-row__time, .flight-row__meta { grid-column: 1 / -1; }
+}
+
+/* ---------- inbound plane ---------- */
+.inbound {
+    margin-top: 16px;
+    padding: 18px 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+}
+.inbound .eyebrow { color: var(--ink-3); }
+.inbound__row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; margin-top: 8px; }
+.inbound__code { font: 600 1rem/1.2 var(--mono); text-decoration: none; }
+.inbound__code:hover { text-decoration: underline; }
+.inbound__route { font-weight: 600; }
+.inbound__detail { margin-top: 6px; font-size: 0.9375rem; color: var(--ink-2); }
+
+/* inbound lands too close to (or after) our departure: amber warning */
+.inbound--tight { background: var(--warn-soft); border-color: var(--warn); }
+.inbound--tight strong { color: var(--warn); }
+
+/* ---------- scheduled / estimated / actual ---------- */
+.leg__label {
+    margin-top: 10px;
+    font: 500 0.6875rem/1 var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+}
+.leg__label--estimated { color: var(--tone); }
+.leg__label--departed, .leg__label--arrived { color: var(--ok); }
+
+.times {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 24px;
+    padding: 22px 28px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+}
+.times .eyebrow { color: var(--ink-3); }
+.times dl { margin: 12px 0 0; display: grid; gap: 10px; }
+.times dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.times dt { color: var(--ink-3); }
+.times dd { margin: 0; font: 500 0.9375rem/1.3 var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+.times__est dd { color: var(--ink); font-weight: 600; }
+.times__actual dt { color: var(--ok); }
+.times__actual dd { font-weight: 600; }
+.times__late { margin-left: 6px; color: var(--warn); font-weight: 600; }
+.times__ok { margin-left: 6px; color: var(--ok); font-size: 0.8125rem; }
+
+@media (max-width: 640px) {
+    .times { grid-template-columns: 1fr; padding: 20px; }
+}
+
+/* time zone under the big header times */
+.leg__tz {
+    margin-top: 2px;
+    font: 500 0.75rem/1 var(--mono);
+    letter-spacing: 0.08em;
+    color: var(--ink-3);
+}
+
+/* ---------- search box on the trips page ---------- */
+.search { display: flex; gap: 10px; margin: 0 0 12px; max-width: 640px; }
+.search input[type="search"] {
+    flex: 1;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid oklch(0.84 0.01 255);
+    border-radius: var(--r-sm);
+    font: 400 1rem/1.4 var(--sans);
+    color: var(--ink);
+}
+.search input[type="search"]:focus { outline: 2px solid var(--amber); outline-offset: 1px; border-color: var(--ink); }
+.search__result { margin: 0 0 20px; }
+
+/* ---------- username in the header links to the profile page ---------- */
+.site-user__name { color: var(--ink-2); text-decoration: none; font-weight: 500; }
+.site-user__name:hover { color: var(--ink); text-decoration: underline; }
