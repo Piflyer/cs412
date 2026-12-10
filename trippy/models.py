@@ -51,7 +51,8 @@ class Trip(models.Model):
 class FlightLeg(models.Model):
     '''
     FlightLeg class for each flight that is linked to a trip class, has the following attributes:
-    trip, airline, flight_number, flight_date, origin_city, desitnation_city, status, scheduled_departure, estimated_actual_departure, scheduled_arrival, estimated_actaul_arrival, departure_gate, aircraft_type, inbound_flight, cabin, seat
+    trip, airline, flight_number, flight_date, origin_city, desitnation_city, status, scheduled_departure, estimated_actual_departure, scheduled_arrival, estimated_actaul_arrival, departure_gate, aircraft_type, inbound_flight, confirmation code
+    FlightAware fields: fa_flight_id, terminal, arrival_gate, last_refreshed, inbound_ident, inbound_origin, inbound_status, inbound_arrival, origin_tz, destination_tz 
     '''
     class FlightStatus(models.TextChoices):
         '''
@@ -130,11 +131,11 @@ class FlightLeg(models.Model):
         return None
 
     def has_departed(self):
-        '''estimated_actual_departure is the real time once we've left'''
+        '''estimated_actual_departure flip from estimated to actual'''
         return self.status in (self.FlightStatus.DEPARTED, self.FlightStatus.ARRIVED)
 
     def has_arrived(self):
-        '''estimated_actual_arrival is the real time once we've landed'''
+        '''estimated_actual_arrival flip from estimated to actual'''
         return self.status == self.FlightStatus.ARRIVED
 
     def departure_label(self):

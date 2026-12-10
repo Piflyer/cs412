@@ -16,7 +16,13 @@ class FlightAwareError(Exception):
 
 
 def _get(path, params=None):
-    # every request needs the API key header
+    '''
+    Send a GET request to FlightAware with our API key and return the JSON
+    args:
+        path: AeroAPI path with base URL
+        params: optional dict of query parameters
+    output: response JSON with code dissecting
+    '''
     if not settings.FLIGHTAWARE_API_KEY:
         raise FlightAwareError("FlightAware API key is not set.")
     try:
@@ -38,7 +44,10 @@ def _get(path, params=None):
 
 
 def _parse_time(value):
-    # Convert time from ISO
+    '''
+    Convert Flightaware ISO time into datatime
+    in: ISO time -> datetime format
+    '''
     if not value:
         return None
     return datetime.fromisoformat(value.replace("Z", "+00:00"))

@@ -26,18 +26,18 @@ from .forms import CreateTravelerForm, CreateTripForm, UpdateTripForm, FlightLeg
 class CustomLoginRequiredMixin(LoginRequiredMixin):
     '''Custom Mixin for self.request user and login url'''
     def get_login_url(self) -> str:
-        # move to login url
-        # returns login page
+        '''returns login page URL for users who aren't logged in'''
         return reverse('trippy_login')
 
     def get_traveler(self):
-        # get the traveler tied to the logged in user
-        # returns Traveler objects per user
+        '''get the Traveler tied to the logged in user, or None if they haven't set one up'''
         return Traveler.objects.filter(user=self.request.user).first()
-
+    
     def dispatch(self, request, *args, **kwargs):
-        # logged in but no traveler yet -> set one up
-        # checks if auth
+        '''
+        Send logged in suers with no travler info to setup page
+        takes incoming request and does the routing
+        '''
         if request.user.is_authenticated and not self.get_traveler():
             return redirect('setup_traveler')
         return super().dispatch(request, *args, **kwargs)
@@ -49,22 +49,29 @@ class SetupTravelerView(LoginRequiredMixin, CreateView):
     template_name = 'trippy/setup_traveler_form.html'
 
     def get_login_url(self) -> str:
-        #return login
+        '''returns login page URL for users who aren't logged in'''
         return reverse('trippy_login')
 
     def dispatch(self, request, *args, **kwargs):
-        # go home if setup
+        '''
+        sends users home if already a traveler
+        takes a request and routes
+        '''
         if request.user.is_authenticated and Traveler.objects.filter(user=request.user).exists():
             return redirect('show_trips')
         return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):
-        # tie the traveler to the logged in user
+        '''
+        Checks for validity of the form with user already logged in
+        args:
+            form: submitted CreateTravelerForm
+        '''
         form.instance.user = self.request.user
         return super().form_valid(form)
 
     def get_success_url(self):
-        #move to home page
+        '''move to home page after setup'''
         return reverse('show_trips')
 class CreateTravelerView(CreateView):
     '''Create a new account and traveler'''
@@ -72,13 +79,17 @@ class CreateTravelerView(CreateView):
     form_class = CreateTravelerForm
 
     def get_context_data(self, **kwargs):
-        # get new form input context
+        '''adds in username/password form next to next to travler info'''
         context = super().get_context_data(**kwargs)
         context['form_input'] = UserCreationForm(self.request.POST or None)
         return context
 
     def form_valid(self, form):
-        #validate if form is valid
+        '''
+        Creates a user account, logs them in, save a new Traveler class
+        args:
+            Form: submitted Form
+        '''
         user_form = UserCreationForm(self.request.POST)
         # if the username/password is invalid, show the page again with errors
         if not user_form.is_valid():
@@ -117,7 +128,10 @@ class ShowTripsView(CustomLoginRequiredMixin, ListView):
         return trips
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
-        # split trips into upcoming and previous
+        '''
+        Splint the traveler trips into upcoming and previous
+        args: kwargs
+        '''
         context = super().get_context_data(**kwargs)
         today = timezone.localdate()
         trips = self.get_queryset()
@@ -134,7 +148,11 @@ class CreateTripView(CustomLoginRequiredMixin, CreateView):
     template_name = "trippy/create_trip_form.html"
 
     def form_valid(self, form):
-        # attach the trip to the logged in traveler
+        '''
+        Creates a Trip class and save it
+        args:
+            Form: submitted Form
+        '''
         form.instance.traveler = self.get_traveler()
         return super().form_valid(form)
 
@@ -181,6 +199,7 @@ class CreateFlightView(CustomLoginRequiredMixin, CreateView):
 
     def form_valid(self, form):
         # validate if the form is valid
+        # takes in form and does a sanity check for data validity
         leg = form.instance
         leg.trip = self.get_trip()
         leg.airline = leg.airline.upper()
@@ -292,7 +311,7 @@ class DeleteReservation(CustomLoginRequiredMixin, DeleteView):
         return Reservation.objects.filter(trip__traveler=self.get_traveler())
 
     def get_success_url(self):
-        # link back to trips
+        # link back to trips after deleting reservation
         return reverse('view_trip', kwargs={'pk': self.object.trip.pk})
 
 class DeleteTripView(CustomLoginRequiredMixin, DeleteView):
@@ -305,7 +324,7 @@ class DeleteTripView(CustomLoginRequiredMixin, DeleteView):
         return Trip.objects.filter(traveler=self.get_traveler())
 
     def get_success_url(self):
-        # go back to the trips list
+        # go back to the trips list after deletion
         return reverse('show_trips')
 
 class RefreshFlightView(CustomLoginRequiredMixin, View):
