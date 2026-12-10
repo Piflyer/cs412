@@ -1,0 +1,85 @@
+{% extends 'trippy/base.html' %}
+{% comment %}
+Author: Tim Nguyen (tim7@bu.edu), 12/9/2026
+Description: Travel stats report, number tiles for trips/flights/delays and a plotly chart of cities, filterable by year
+{% endcomment %}
+
+{% block head %}
+{% comment %} plotly is loaded once here, the chart divs from the view don't include it {% endcomment %}
+<script src="https://cdn.plot.ly/plotly-4.1.1.min.js" charset="utf-8"></script>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-head stats-head">
+    <h1>Travel stats</h1>
+    <form method="GET" action="{% url 'stats' %}" class="year-filter">
+        <label for="year">Year</label>
+        <select name="year" id="year" onchange="this.form.submit()">
+            <option value="">All years</option>
+            {% for y in years %}
+            <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+        </select>
+        <noscript><input type="submit" value="Go" class="btn-sm"></noscript>
+    </form>
+</div>
+<p class="muted form-sub">{% if year %}Trips starting in {{ year }}{% else %}Every trip you've logged{% endif %}</p>
+
+<section class="trip-section stats-section">
+    <h2 class="section-title">Overview</h2>
+    <div class="tiles">
+        <div class="tile tile--dark">
+            <span class="tile__num">{{ total_trips }}</span>
+            <span class="tile__label">Trip{{ total_trips|pluralize }}</span>
+        </div>
+        <div class="tile">
+            <span class="tile__num">{{ total_flights }}</span>
+            <span class="tile__label">Flight{{ total_flights|pluralize }} flown</span>
+        </div>
+        <div class="tile">
+            <span class="tile__num">{{ total_trip_days }}</span>
+            <span class="tile__label">Day{{ total_trip_days|pluralize }} travelling</span>
+        </div>
+        <div class="tile">
+            <span class="tile__num">{{ total_flight_time|floatformat:1 }}</span>
+            <span class="tile__label">Hours in the air</span>
+        </div>
+    </div>
+</section>
+
+<section class="trip-section stats-section">
+    <h2 class="section-title">On-time record</h2>
+    {% if on_time_counter is None %}
+        <p class="muted">No completed flights {% if year %}in {{ year }}{% else %}yet{% endif %}. Stats show up once a flight lands.</p>
+    {% else %}
+    <div class="tiles tiles--two">
+        <div class="tile">
+            <span class="tile__num">{{ on_time_counter }}<small>%</small></span>
+            <span class="tile__label">Arrived on time</span>
+            <span class="tile__note">within 15 min of schedule</span>
+        </div>
+        <div class="tile {% if late %}tile--warn{% else %}tile--ok{% endif %}">
+            {% if late %}
+                <span class="tile__num">{{ late|floatformat:0 }}<small>min</small></span>
+                <span class="tile__label">Lost to delays</span>
+            {% else %}
+                <span class="tile__num">0<small>min</small></span>
+                <span class="tile__label">No delays</span>
+                <span class="tile__note">every flight landed on time or early</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</section>
+
+<section class="trip-section stats-section">
+    <h2 class="section-title">Where you flew</h2>
+    {% if chart_cities %}
+        <div class="chart-card">{{ chart_cities|safe }}</div>
+    {% else %}
+        <p class="muted">No flights {% if year %}in {{ year }}{% else %}yet{% endif %}.</p>
+    {% endif %}
+</section>
+
+{% endblock %}

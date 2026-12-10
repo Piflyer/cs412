@@ -609,3 +609,56 @@ main > h1 { margin-bottom: 24px; }
 /* ---------- username in the header links to the profile page ---------- */
 .site-user__name { color: var(--ink-2); text-decoration: none; font-weight: 500; }
 .site-user__name:hover { color: var(--ink); text-decoration: underline; }
+
+/* ---------- stats page ---------- */
+.stats-head { justify-content: space-between; flex-wrap: wrap; }
+.stats-section { margin-top: 36px; }
+
+.year-filter { display: flex; align-items: center; gap: 8px; margin: 0; }
+.year-filter label { font: 500 0.75rem/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.year-filter select {
+    padding: 8px 12px;
+    background: var(--surface);
+    border: 1px solid oklch(0.84 0.01 255);
+    border-radius: var(--r-sm);
+    font: 500 0.9375rem/1.2 var(--mono);
+    color: var(--ink);
+}
+
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.tiles--two { grid-template-columns: repeat(2, 1fr); }
+.tile {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+}
+.tile__num {
+    font: 600 2.25rem/1.1 var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+}
+.tile__num small { font-size: 1rem; margin-left: 3px; color: var(--ink-3); }
+.tile__label { font-weight: 500; color: var(--ink-2); }
+.tile__note { font-size: 0.8125rem; color: var(--ink-3); }
+
+.tile--dark { background: var(--ink); border-color: var(--ink); }
+.tile--dark .tile__num { color: var(--amber); }
+.tile--dark .tile__label { color: oklch(0.85 0.01 255); }
+.tile--ok { border-left: 4px solid var(--ok); }
+.tile--warn { border-left: 4px solid var(--warn); }
+
+.chart-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    padding: 12px;
+}
+
+@media (max-width: 640px) {
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .tile__num { font-size: 1.75rem; }
+}

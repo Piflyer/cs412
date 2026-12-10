@@ -5,7 +5,7 @@ Desc : URLs management for trippy
 """
 from django.urls import path
 from django.contrib.auth import views as auth_views
-from .views import ShowTripsView, CreateTripView, UpdateTripView, CreateTravelerView, SetupTravelerView, CreateFlightView, FlightLegDetailView, TripDetailView, CreateReservation, UpdateFlight, DeleteFlightView, UpdateReservation, DeleteReservation, DeleteTripView, RefreshFlightView, UpdateTravelerView
+from .views import ShowTripsView, CreateTripView, UpdateTripView, CreateTravelerView, SetupTravelerView, CreateFlightView, FlightLegDetailView, TripDetailView, CreateReservation, UpdateFlight, DeleteFlightView, UpdateReservation, DeleteReservation, DeleteTripView, RefreshFlightView, UpdateTravelerView, StatsView
 
 urlpatterns = [
     path('', ShowTripsView.as_view(), name="show_trips"),
@@ -26,4 +26,5 @@ urlpatterns = [
     path('trip/<int:pk>/delete', DeleteTripView.as_view(), name="delete_trip"),
     path('flight/<int:pk>/refresh', RefreshFlightView.as_view(), name="refresh_flight"),
     path('profile/update', UpdateTravelerView.as_view(), name="update_traveler"),
+    path('stats', StatsView.as_view(), name='stats'),
 ]

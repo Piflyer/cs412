@@ -1,6 +1,7 @@
 '''
 Author : Tim Nguyen
 Desc : Small wrapper around FlightAware AeroAPI for looking up flights
+email: tim7@bu.edu
 '''
 import requests
 from datetime import datetime
@@ -46,7 +47,14 @@ def _parse_time(value):
 from zoneinfo import ZoneInfo
 
 def find_flight(airline, flight_number, flight_date):
-    '''Return the FlightAware flight dict for this airline + number on this date (local departure date)'''
+    '''
+    Return the FlightAware flight dict for this airline + number on this date (local departure date)
+    args:
+        airline: ICAO code like "B6" for jetBlue
+        flight_number
+        flight_date: local departure time
+    output: flightaware flgiht dict
+    '''
     airline = airline.replace(" ", "").upper()
     ident = f"{airline}{flight_number}"
 
@@ -74,7 +82,12 @@ def find_flight(airline, flight_number, flight_date):
 
 
 def map_status(flight):
-    '''Turn FlightAware's status into one of our FlightStatus choices'''
+    '''
+    Turn FlightAware's status into one of our FlightStatus choices
+    args:
+        flgiht: Flightaware flight dict
+    output: Flight status
+    '''
     from .models import FlightLeg
     status = (flight.get("status") or "").lower()
     if flight.get("cancelled"):
@@ -89,7 +102,13 @@ def map_status(flight):
 
 
 def apply_flight(leg, flight):
-    '''Copy the FlightAware data onto a FlightLeg'''
+    '''
+    Copy the FlightAware data onto a FlightLeg
+    args:
+        leg: the FlightLeg to fill in
+        flight: FlightAware flight dict from find_flight or get_flight_by_id
+    output: None
+    '''
     origin = flight.get("origin") or {}
     destination = flight.get("destination") or {}
 
@@ -111,7 +130,12 @@ def apply_flight(leg, flight):
     leg.destination_tz = destination.get("timezone") or ""
 
 def get_flight_by_id(fa_flight_id):
-    '''Fetch one exact flight by its FlightAware id'''
+    '''
+    Fetch one exact flight by its FlightAware id
+    args:
+        fa_flight_id: FA's own system for tracking flights
+    output: flightaware dict
+    '''
     data = _get(f"/flights/{fa_flight_id}", params={"ident_type": "fa_flight_id"})
     flights = data.get("flights") or []
     if not flights:
@@ -119,7 +143,13 @@ def get_flight_by_id(fa_flight_id):
     return flights[0]
 
 def apply_inbound(leg):
-    '''Fill in where our plane is coming from and when it lands'''
+    '''
+    Fill in where our plane is coming from and when it lands
+    args:
+        leg: FlightLeg with inbound_flight set
+    output:
+        None
+    '''
     if not leg.inbound_flight:
         return
     data = _get(f"/flights/{leg.inbound_flight}", params={"ident_type": "fa_flight_id"})

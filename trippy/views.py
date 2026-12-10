@@ -12,9 +12,12 @@ from django.db.models.query import QuerySet
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
-from django.db.models import Q
+from django.db.models import Count, Sum, Avg, F, Q, ExpressionWrapper, DurationField
 from django.views import View
-from django.views.generic import ListView, CreateView, UpdateView, DetailView, DeleteView
+from datetime import timedelta
+import plotly
+import plotly.graph_objs as go
+from django.views.generic import ListView, CreateView, UpdateView, DetailView, DeleteView, TemplateView
 from .models import Traveler, Trip, FlightLeg, Reservation
 from .flightaware import find_flight, apply_flight, FlightAwareError, apply_inbound, get_flight_by_id
 from .forms import CreateTravelerForm, CreateTripForm, UpdateTripForm, FlightLegForm, CreateReservationForm, UpdateReservationForm, UpdateFlightLegForm, FlightLookupForm, UpdateTravelerForm
@@ -24,14 +27,17 @@ class CustomLoginRequiredMixin(LoginRequiredMixin):
     '''Custom Mixin for self.request user and login url'''
     def get_login_url(self) -> str:
         # move to login url
+        # returns login page
         return reverse('trippy_login')
 
     def get_traveler(self):
         # get the traveler tied to the logged in user
+        # returns Traveler objects per user
         return Traveler.objects.filter(user=self.request.user).first()
 
     def dispatch(self, request, *args, **kwargs):
         # logged in but no traveler yet -> set one up
+        # checks if auth
         if request.user.is_authenticated and not self.get_traveler():
             return redirect('setup_traveler')
         return super().dispatch(request, *args, **kwargs)
@@ -155,6 +161,7 @@ class TripDetailView(CustomLoginRequiredMixin, DetailView):
     context_object_name = "trip"
 
     def get_queryset(self) -> QuerySet[Any, Any]:
+        #return query set of the matching trips of our users
         return Trip.objects.filter(traveler=self.get_traveler())
 
 class CreateFlightView(CustomLoginRequiredMixin, CreateView):
@@ -302,7 +309,13 @@ class DeleteTripView(CustomLoginRequiredMixin, DeleteView):
         return reverse('show_trips')
 
 class RefreshFlightView(CustomLoginRequiredMixin, View):
-    '''Pull the latest status, gate, and times from FlightAware'''
+    '''
+    Pull the latest status, gate, and times from FlightAware
+    args:
+            request: the POST from the Refresh button
+            pk: id of the FlightLeg to refresh
+        output: redirect to the flight page
+    '''
     def post(self, request, pk):
         # get the latest updates
         leg = get_object_or_404(FlightLeg, pk=pk, trip__traveler=self.get_traveler())
@@ -321,3 +334,151 @@ class RefreshFlightView(CustomLoginRequiredMixin, View):
         except FlightAwareError:
             pass
         return redirect('view_flight', pk=pk)
+
+class StatsView(CustomLoginRequiredMixin, TemplateView):
+    '''View for showing our stats from our trips and flights'''
+    template_name = "trippy/stats.html"
+    def get_year(self):
+        '''Get year from URL, returns as INT'''
+        year = self.request.GET.get('year')
+        if not year:
+            return None
+        try:
+            return int(year)
+        except ValueError:
+            #invalid response
+            return None
+    
+    def get_trips(self, year):
+        '''
+        Return traveler's trips this year
+        args:
+            year: only trips starting in this year, or None for every year
+        output: Trip queryset
+        '''
+        trips = Trip.objects.filter(traveler=self.get_traveler())
+        if year:
+            trips = trips.filter(start_date__year=year)
+        return trips
+    
+    def get_flights(self, year):
+        '''
+        Return the logged-in traveler's arrived flights
+        args:
+            year: only flights on trips starting in this year, or None for every year
+        output: FlightLeg queryset
+        '''
+        flights = FlightLeg.objects.filter(trip__traveler=self.get_traveler()).filter(status="arrived")
+        if year:
+            flights = flights.filter(trip__start_date__year=year)
+        return flights
+    
+    def summary_stats(self, trips, flights):
+        '''
+        Count trips and flights and add up days travelling and hours in the air
+        args:
+            trips: Trip queryset from get_trips
+            flights: FlightLeg queryset from get_flights
+        output: dict with total_trips, total_flights, total_trip_days, total_flight_time (hours)
+        '''
+        total_trips = trips.count()
+        total_flights = flights.count()
+        total_trip_days = trips.aggregate(
+            days=Sum(F("end_date") - F("start_date"))
+        )
+        if total_trip_days['days'] is None:
+            total_trip_days = 0
+        else:
+            total_trip_days = total_trip_days['days'].days
+        total_flight_time = flights.aggregate(
+            time=Sum(F("estimated_actual_arrival") - F("estimated_actual_departure"))
+        )
+        if total_flight_time['time']  is None:
+            total_flight_time = 0
+        else:
+            total_flight_time = total_flight_time['time'].total_seconds() / 3600
+        return {
+            "total_trips": total_trips,
+            "total_flights": total_flights,
+            "total_trip_days": total_trip_days,
+            "total_flight_time": total_flight_time
+        }
+    
+    def on_time_stats(self, flights):
+        '''
+        ontime and how much time spent delated
+        args:
+            flights: FlightLeg queryset from get_flights
+        output: dict with on_time_counter (percent) and late (minutes); both None if there are no flights
+        '''
+        on_time_counter = flights.aggregate(
+            total=Count('id'),
+            on_time=Count('id', filter=Q(estimated_actual_arrival__lte=F('scheduled_arrival') + timedelta(minutes=15)))
+        )
+        if on_time_counter['total'] == 0:
+            return {
+            "on_time_counter": None,
+            "late": None
+        }
+        if on_time_counter is not None and on_time_counter['total'] > 0:
+            on_time_counter = round((on_time_counter['on_time']/ on_time_counter['total']) * 100)
+        
+        late = flights.aggregate(
+            total_delay=Sum(
+                F('estimated_actual_arrival') - F('scheduled_arrival'),
+                filter=Q(estimated_actual_arrival__gt=F('scheduled_arrival')),
+            )
+        )
+        if late['total_delay']  is None:
+            late = 0
+        else:
+            late = late['total_delay'].total_seconds() / 60
+        return {
+            "on_time_counter": on_time_counter,
+            "late": late
+        }
+    
+    def place_stats(self, flights):
+        '''
+        Get a list of stats of the cities flown from and too
+        args:
+            flights: FlightLeg queryset from get_flights
+        output: dict with chart_cities (HTML div for the template), or None if there are no flights
+        '''
+        cities = flights.values('origin_city', 'destination_city').annotate(n=Count('id')).order_by('-n')
+        if not cities:
+            return {
+                "chart_cities": None
+            }
+        names = [row['destination_city'] for row in cities]
+        counts = [row['n'] for row in cities]
+        bar = go.Bar(x=counts, y=names, orientation='h', marker_color='#f2b632')
+        
+        layout = dict(
+            title_text="Cities you flew to",
+            font=dict(family="IBM Plex Sans, system-ui, sans-serif", color="#1f2a44"),
+            paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+            margin=dict(l=10, r=10, t=40, b=10),
+            yaxis=dict(autorange="reversed"),
+            xaxis=dict(dtick=1),
+        )
+        chart = plotly.offline.plot(
+            {"data": [bar], "layout": layout},
+            auto_open=False, output_type="div",
+            include_plotlyjs=False, config={'displayModeBar': False},
+        )
+        return {"chart_cities": chart}
+    
+    def get_context_data(self, **kwargs):
+        '''Get and return our data and charts for the frontend'''
+        context = super().get_context_data(**kwargs)
+        year = self.get_year()
+        trips = self.get_trips(year)
+        flights = self.get_flights(year)
+        summary_stats = self.summary_stats(trips=trips, flights=flights)
+        on_time_stats = self.on_time_stats(flights)
+        place_stats = self.place_stats(flights)
+        context = context | summary_stats | on_time_stats | place_stats
+        context['year'] = year
+        context['years'] = [d.year for d in self.get_trips(None).dates('start_date', 'year')]
+        return context

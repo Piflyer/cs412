@@ -138,6 +138,7 @@ class FlightLeg(models.Model):
         return self.status == self.FlightStatus.ARRIVED
 
     def departure_label(self):
+        '''set departure label'''
         if self.has_departed():
             return "Departed"
         if self.estimated_actual_departure:
@@ -145,6 +146,7 @@ class FlightLeg(models.Model):
         return "Scheduled"
 
     def arrival_label(self):
+        '''set arrival label'''
         if self.has_arrived():
             return "Arrived"
         if self.estimated_actual_arrival:
@@ -152,6 +154,7 @@ class FlightLeg(models.Model):
         return "Scheduled"
 
     def __str__(self):
+        # stringified model
         return f"{self.airline} {self.flight_number}: {self.origin_city} → {self.destination_city}"
 
 class Reservation(models.Model):
@@ -160,6 +163,7 @@ class Reservation(models.Model):
     trip, category (hotel, car, etc), confirmation_code, address, start_date, end_date
     '''
     class Category(models.TextChoices):
+        # options for reservations for sanity
         HOTEL = 'hotel', 'Hotel'
         CAR = 'car', 'Rental car'
         RESTAURANT = 'restaurant', 'Restaurant'
