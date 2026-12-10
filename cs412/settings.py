@@ -148,5 +148,5 @@ REST_FRAMEWORK = {
         'rest_framework.authentication.TokenAuthentication',
     ],
 }
-# FLIGHTAWARE_API_KEY = os.environ.get("FLIGHTAWARE_API_KEY", "")
 load_dotenv(BASE_DIR / '.env')
+FLIGHTAWARE_API_KEY = os.environ.get("FLIGHTAWARE_API_KEY", "")
